@@ -4,12 +4,6 @@ from collections import deque
 from fuzzy_engine.decision_engine import compute_reliability, map_to_protocol
 from simulation import config as C
 
-def _priority_protocol(category: str) -> dict | None:
-    """Return the fixed protocol override for normal data, if applicable."""
-    if category == "normal":
-        return {"protocol": "CoAP", "mode": "CON"}
-    return None
-
 
 class AdaptiveController:
     """Satu instance per node. Estimasi jaringan dari ACK, diperbarui tiap
@@ -55,20 +49,9 @@ class AdaptiveController:
     def decide(self, pm25_24h, category: str = ""):
         """Hitung skor reliabilitas fuzzy dan tentukan protokol.
 
-        Urutan keputusan:
-        1. Priority override: kategori normal selalu menggunakan CoAP CON.
-        2. Semua kategori selain normal diputuskan oleh fuzzy engine berdasarkan
-           estimasi RTT, loss, dan nilai PM2.5.
-
-        Mengembalikan (score, protocol_dict). Skor normal override adalah 0.0;
-        selain itu, skor berasal dari fuzzy engine [0,100].
+        Semua kategori diputuskan oleh fuzzy engine berdasarkan estimasi RTT,
+        loss, dan nilai PM2.5. Mengembalikan (score, protocol_dict).
         """
-        # --- 1. Priority override ---
-        override = _priority_protocol(category)
-        if override is not None:
-            return 0.0, override
-
-        # --- 2. Fuzzy decision for every other category ---
         if self.loss_pct is None:
             init_rtt = self.rtt_ms if self.rtt_ms is not None else 20.0
             score = compute_reliability(init_rtt, 0.0, pm25_24h)
@@ -166,7 +149,7 @@ class AdaptiveController:
         rtt_input = self.rtt_ms if self.rtt_ms is not None else (
             20.0 if self.loss_pct is None else C.RTT_MS["high"][1]
         )
-        # Teruskan category dari pesan agar priority override aktif.
+        # Semua kategori diputuskan oleh fuzzy engine.
         score, dec = self.decide(msg["pm25_24h"], msg.get("category", ""))
         if dec["protocol"] == "MQTT":
             proto, qos = "mqtt", dec["qos"]
