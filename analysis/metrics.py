@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-HIGHER_BETTER = {"pdr_pct": True, "latency_mean": False, "latency_p95": False,
+HIGHER_BETTER = {"pdr_pct": True, "latency_median": False, "latency_mean": False, "latency_p95": False,
                  "overhead_pct": False, "bytes_per_delivered": False}
 
 
@@ -15,7 +15,7 @@ def load(mode):
 
 def run_metrics(msgs, runs):
     lat = msgs.groupby("run_id")["latency_ms"].agg(
-        latency_mean="mean", latency_p95=lambda s: s.quantile(0.95))
+        latency_median="median", latency_mean="mean", latency_p95=lambda s: s.quantile(0.95))
     df = runs.set_index("run_id").join(lat).reset_index()
     df["pdr_pct"] = 100 * df.n_recv / df.n_sent
     df["overhead_pct"] = 100 * (df.wire_total - df.payload_bytes_total) / df.wire_total
@@ -28,6 +28,7 @@ def category_metrics(msgs, runs):
     m = msgs.drop(columns="condition").merge(runs[["run_id", "condition"]], on="run_id")
     g = m.groupby(["run_id", "scenario", "condition", "seed", "category"])
     return g.agg(pdr_pct=("success", lambda s: 100 * s.mean()),
+                 latency_median=("latency_ms", "median"),
                  latency_mean=("latency_ms", "mean"),
                  latency_p95=("latency_ms", lambda s: s.quantile(0.95))).reset_index()
 

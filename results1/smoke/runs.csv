@@ -1,0 +1,4 @@
+run_id,scenario,condition,seed,n_sent,n_recv,payload_bytes_total,wire_tcp,wire_udp,wire_total,duration_s
+smoke-mqtt_qos1-dlow_llow-s1,mqtt_qos1,dlow_llow,1,60,60,4154,11098,0,11098,2.8
+smoke-coap_con-dlow_llow-s1,coap_con,dlow_llow,1,60,60,4154,0,8706,8706,4.3
+smoke-adaptive-dlow_llow-s1,adaptive,dlow_llow,1,60,60,4154,2775,6711,9486,6.2

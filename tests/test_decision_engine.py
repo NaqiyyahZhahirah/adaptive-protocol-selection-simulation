@@ -4,16 +4,16 @@ from fuzzy_engine.decision_engine import map_to_protocol
 
 
 class MapToProtocolTests(unittest.TestCase):
-    def test_scores_below_35_select_coap_con(self):
-        for score in (0, 20, 34.99):
+    def test_scores_50_and_below_select_coap_con(self):
+        for score in (0, 20, 35, 45, 49.4, 50.0):
             with self.subTest(score=score):
                 self.assertEqual(
                     map_to_protocol(score),
                     {"protocol": "CoAP", "mode": "CON"},
                 )
 
-    def test_score_35_and_above_select_mqtt_qos1(self):
-        for score in (35, 50, 65, 100):
+    def test_score_above_50_select_mqtt_qos1(self):
+        for score in (50.06, 50.1, 65, 100):
             with self.subTest(score=score):
                 self.assertEqual(
                     map_to_protocol(score),

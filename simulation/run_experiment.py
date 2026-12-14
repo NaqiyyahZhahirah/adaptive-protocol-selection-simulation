@@ -7,6 +7,7 @@ import socket
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -24,6 +25,25 @@ if sys.platform == "win32":
 CHAR_SCENARIOS = ["mqtt_qos0", "mqtt_qos1", "mqtt_qos2", "coap_non", "coap_con"]
 COMP_SCENARIOS = ["mqtt_qos1", "coap_con", "adaptive"]
 STATIC = [Condition(d, l).name for d in C.LEVELS for l in C.LEVELS]
+DEFAULT_RESULTS_DIR = C.ROOT / "results5"
+DRAIN_POLL_S = 0.1
+DRAIN_SETTLE_S = 0.5
+DRAIN_IDLE_S = 20.0
+MESSAGE_FIELDS = [
+    "run_id", "scenario", "condition", "seed", "node", "msg_id", "seq",
+    "category", "pm25_hourly", "pm25_24h", "protocol", "score", "acked",
+    "success", "t_send", "latency_ms", "payload_bytes",
+]
+DIAGNOSTIC_FIELDS = [
+    "run_id", "condition", "seed", "node", "msg_id", "seq", "category",
+    "pm25_24h", "protocol", "score", "ack_status", "estimator_refresh_id",
+    "estimator_rtt_ms", "estimator_delivery_failure_pct",
+    "estimator_packet_loss_pct", "estimator_window_size",
+    "window_ack_count", "window_timeout_count", "window_failed_count",
+    "ack_success_total", "ack_timeout_total", "ack_late_total",
+    "ack_failure_total", "first_attempt_timeout", "final_delivery_failure",
+    "final_ack_received", "final_ack_delay_ms",
+]
 
 
 class ConditionDriver:
@@ -58,6 +78,25 @@ def make_sender(scenario, i, mq, co, ctl):
     if scenario == "coap_non":
         return lambda m: co[i].send(m, "NON")
     return ctl[i].send
+
+
+async def _wait_for_drain(collector, injectors, n_msgs, deadline):
+    """Tunggu pesan selesai diterima collector (berlaku sama untuk semua skenario,
+    dengan batas waktu deadline dan batas idle)."""
+    await asyncio.sleep(DRAIN_SETTLE_S)
+    last_progress = time.perf_counter()
+    prev_state = (len(collector.recv), sum(i.bytes["tcp"] + i.bytes["udp"] for i in injectors))
+    while len(collector.recv) < n_msgs:
+        now = time.perf_counter()
+        if now >= deadline:
+            break
+        cur_state = (len(collector.recv), sum(i.bytes["tcp"] + i.bytes["udp"] for i in injectors))
+        if cur_state != prev_state:
+            prev_state = cur_state
+            last_progress = now
+        elif (now - last_progress) >= DRAIN_IDLE_S:
+            break
+        await asyncio.sleep(min(DRAIN_POLL_S, max(0.0, deadline - now)))
 
 
 async def run_one(scenario, cond_name, seed, messages, run_id):
@@ -96,7 +135,10 @@ async def run_one(scenario, cond_name, seed, messages, run_id):
 
         async def send_one(i, m, cname):
             sent_at[m["msg_id"]], cond_of[m["msg_id"]] = time.perf_counter(), cname
-            results[m["msg_id"]] = await senders[i](m)
+            rec = await senders[i](m)
+            if rec.get("t_send") is not None:
+                sent_at[m["msg_id"]] = rec["t_send"]
+            results[m["msg_id"]] = rec
 
         async def node_loop(i):
             for m in messages[nodes[i]]:
@@ -107,6 +149,7 @@ async def run_one(scenario, cond_name, seed, messages, run_id):
 
         t0 = time.perf_counter()
         await asyncio.gather(*(node_loop(i) for i in range(len(nodes))))
+        drain_deadline = time.perf_counter() + C.DRAIN_TIMEOUT
         _, pending = await asyncio.wait(tasks, timeout=C.DRAIN_TIMEOUT)
         for p in pending:
             p.cancel()
@@ -118,7 +161,7 @@ async def run_one(scenario, cond_name, seed, messages, run_id):
         ]
         if failures:
             raise failures[0]
-        await asyncio.sleep(0.5)
+        await _wait_for_drain(collector, injectors, n_msgs, drain_deadline)
         duration = time.perf_counter() - t0
 
         rows, n_recv, payload_total = [], 0, 0
@@ -135,6 +178,25 @@ async def run_one(scenario, cond_name, seed, messages, run_id):
                     "category": m["category"], "pm25_hourly": m["pm25_hourly"],
                     "pm25_24h": round(m["pm25_24h"], 2),
                     "protocol": rec.get("protocol", "unknown"), "score": rec.get("score", ""),
+                    "ack_status": rec.get("ack_status", ""),
+                    "estimator_refresh_id": rec.get("estimator_refresh_id", ""),
+                    "estimator_rtt_ms": rec.get("estimator_rtt_ms", ""),
+                    "estimator_delivery_failure_pct": rec.get(
+                        "estimator_delivery_failure_pct", ""
+                    ),
+                    "estimator_packet_loss_pct": rec.get("estimator_packet_loss_pct", ""),
+                    "estimator_window_size": rec.get("estimator_window_size", ""),
+                    "window_ack_count": rec.get("window_ack_count", ""),
+                    "window_timeout_count": rec.get("window_timeout_count", ""),
+                    "window_failed_count": rec.get("window_failed_count", ""),
+                    "ack_success_total": rec.get("ack_success_total", ""),
+                    "ack_timeout_total": rec.get("ack_timeout_total", ""),
+                    "ack_late_total": rec.get("ack_late_total", ""),
+                    "ack_failure_total": rec.get("ack_failure_total", ""),
+                    "first_attempt_timeout": rec.get("first_attempt_timeout", ""),
+                    "final_delivery_failure": rec.get("final_delivery_failure", ""),
+                    "final_ack_received": rec.get("final_ack_received", ""),
+                    "final_ack_delay_ms": rec.get("final_ack_delay_ms", ""),
                     "acked": int(rec.get("acked", False)), "success": int(ok),
                     "t_send": round(ts - t0, 4) if ts else "",
                     "latency_ms": round((got[0] - ts) * 1000, 2) if ok else "",
@@ -180,17 +242,20 @@ def done_runs(path):
 
 def build_plan(mode, seeds):
     if mode == "smoke":
-        return [("mqtt_qos1", "dlow_llow", 1), ("coap_con", "dlow_llow", 1),
-                ("adaptive", "dlow_llow", 1)]
+        return [
+            (scenario, "dlow_llow", seed)
+            for seed in seeds
+            for scenario in ("mqtt_qos1", "coap_con", "adaptive")
+        ]
     scenarios = CHAR_SCENARIOS if mode == "char" else COMP_SCENARIOS
     conds = STATIC if mode == "char" else STATIC + ["dynamic"]
     return [(sc, cd, sd) for sd in seeds for cd in conds for sc in scenarios]
 
 
-async def run_batch(mode, seeds):
+async def run_batch(mode, seeds, out_root=DEFAULT_RESULTS_DIR):
     messages = build_messages(limit=12 if mode == "smoke" else None)
-    out = C.RESULTS_DIR / {"smoke": "smoke", "char": "characterization",
-                           "comp": "comparative"}[mode]
+    out = Path(out_root) / {"smoke": "smoke", "char": "characterization",
+                            "comp": "comparative"}[mode]
     finished = done_runs(out / "runs.csv")
     plan = build_plan(mode, seeds)
     for k, (sc, cd, sd) in enumerate(plan, 1):
@@ -199,7 +264,15 @@ async def run_batch(mode, seeds):
             continue
         t = time.perf_counter()
         rows, summ = await run_one(sc, cd, sd, messages, run_id)
-        append_csv(out / "messages.csv", rows)
+        append_csv(out / "messages.csv", [
+            {field: row.get(field, "") for field in MESSAGE_FIELDS}
+            for row in rows
+        ])
+        if sc == "adaptive":
+            append_csv(out / "diagnostics_v4.csv", [
+                {field: row.get(field, "") for field in DIAGNOSTIC_FIELDS}
+                for row in rows
+            ])
         append_csv(out / "runs.csv", [summ])
         print(f"[{k}/{len(plan)}] {run_id}: PDR={100*summ['n_recv']/summ['n_sent']:.1f}% "
               f"wire={summ['wire_total']}B ({time.perf_counter()-t:.0f}s)", flush=True)
@@ -219,6 +292,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["smoke", "char", "comp"])
     ap.add_argument("--seeds", type=int, nargs="*", default=C.SEEDS)
+    ap.add_argument("--out-dir", type=Path, default=DEFAULT_RESULTS_DIR)
     args = ap.parse_args()
     broker = None
     if not broker_alive() and os.getenv("MOSQUITTO_PATH"):
@@ -227,7 +301,7 @@ def main():
     if not broker_alive():
         sys.exit(f"Broker tidak aktif di port {C.BROKER_PORT}. Jalankan Mosquitto dulu.")
     try:
-        asyncio.run(run_batch(args.mode, args.seeds))
+        asyncio.run(run_batch(args.mode, args.seeds, args.out_dir))
     finally:
         if broker:
             broker.terminate()

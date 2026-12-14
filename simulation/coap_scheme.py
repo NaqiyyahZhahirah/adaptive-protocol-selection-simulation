@@ -58,13 +58,13 @@ class CoapSender:
         self.free.append(ctx)
 
     async def send(self, msg, mode):                         # "CON" / "NON"
-        rec = {"protocol": f"coap_{mode.lower()}", "t_send": time.perf_counter(),
-               "t_ack": None, "acked": False}
         req = aiocoap.Message(code=aiocoap.POST,
                               mtype=aiocoap.CON if mode == "CON" else aiocoap.NON,
                               uri=f"coap://{C.HOST}:{self.port}/pm25",
                               payload=msg["payload"])
         ctx = self.non_ctx if mode == "NON" else await self._acquire()
+        rec = {"protocol": f"coap_{mode.lower()}", "t_send": time.perf_counter(),
+               "t_ack": None, "acked": False}
         try:
             await asyncio.wait_for(ctx.request(req).response, C.COAP_WAIT[mode])
             rec.update(t_ack=time.perf_counter(), acked=True)

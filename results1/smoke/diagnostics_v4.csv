@@ -1,0 +1,61 @@
+run_id,condition,seed,node,msg_id,seq,category,pm25_24h,protocol,score,ack_status,estimator_refresh_id,estimator_rtt_ms,estimator_delivery_failure_pct,estimator_packet_loss_pct,estimator_window_size,window_ack_count,window_timeout_count,window_failed_count,ack_success_total,ack_timeout_total,ack_late_total,ack_failure_total,first_attempt_timeout,final_delivery_failure,final_ack_received,final_ack_delay_ms
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Bogor Selatan,0,0,critical,51.98,mqtt_qos1,100.0,on_time,0,,,,0,0,0,0,1,0,0,0,False,False,True,19.551
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Bogor Selatan,1,1,critical,38.8,mqtt_qos1,100.0,on_time,0,,,,0,0,0,0,2,0,0,0,False,False,True,31.177
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Bogor Selatan,2,2,warning,36.3,mqtt_qos1,100.0,on_time,0,,,,0,0,0,0,3,0,0,0,False,False,True,20.143
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Bogor Selatan,3,3,warning,27.57,coap_con,0.0,on_time,0,,,,0,0,0,0,4,0,0,0,False,False,True,24.14
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Bogor Selatan,4,4,warning,26.29,coap_con,0.0,on_time,0,,,,0,0,0,0,5,0,0,0,False,False,True,19.274
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Bogor Selatan,5,5,warning,35.28,mqtt_qos1,100.0,on_time,0,,,,0,0,0,0,6,0,0,0,False,False,True,50.475
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Bogor Selatan,6,6,critical,38.43,mqtt_qos1,100.0,on_time,0,,,,0,0,0,0,7,0,0,0,False,False,True,20.367
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Bogor Selatan,7,7,critical,39.3,mqtt_qos1,100.0,on_time,0,,,,0,0,0,0,8,0,0,0,False,False,True,11.096
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Bogor Selatan,8,8,critical,46.07,mqtt_qos1,100.0,late,0,,,,0,0,0,0,9,1,1,0,True,False,True,1062.522
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Bogor Selatan,9,9,critical,39.9,mqtt_qos1,100.0,on_time,2,128.028,5.132,5.132,10,9,1,0,10,1,1,0,False,False,True,956.031
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Bogor Selatan,10,10,warning,29.2,coap_con,0.0,on_time,2,128.028,5.132,5.132,10,9,1,0,11,1,1,0,False,False,True,15.324
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Bogor Selatan,11,11,warning,23.31,coap_con,0.0,on_time,2,128.028,5.132,5.132,10,9,1,0,12,1,1,0,False,False,True,45.497
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Jakarta Central,1000,0,warning,36.25,mqtt_qos1,100.0,on_time,0,,,,0,0,0,0,1,0,0,0,False,False,True,18.755
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Jakarta Central,1001,1,warning,28.54,coap_con,0.0,on_time,0,,,,0,0,0,0,2,0,0,0,False,False,True,33.04
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Jakarta Central,1002,2,warning,15.54,coap_con,0.0,on_time,0,,,,0,0,0,0,3,0,0,0,False,False,True,47.113
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Jakarta Central,1003,3,warning,23.0,coap_con,0.0,on_time,0,,,,0,0,0,0,4,0,0,0,False,False,True,23.198
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Jakarta Central,1004,4,warning,23.25,coap_con,0.0,on_time,0,,,,0,0,0,0,5,0,0,0,False,False,True,48.052
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Jakarta Central,1005,5,warning,15.71,coap_con,0.0,on_time,0,,,,0,0,0,0,6,0,0,0,False,False,True,79.52
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Jakarta Central,1006,6,warning,15.58,coap_con,0.0,on_time,0,,,,0,0,0,0,7,0,0,0,False,False,True,46.059
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Jakarta Central,1007,7,normal,12.42,coap_con,0.0,on_time,0,,,,0,0,0,0,8,0,0,0,False,False,True,14.289
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Jakarta Central,1008,8,normal,11.12,coap_con,0.0,on_time,0,,,,0,0,0,0,9,0,0,0,False,False,True,72.119
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Jakarta Central,1009,9,normal,9.5,coap_con,0.0,on_time,0,,,,0,0,0,0,10,0,0,0,False,False,True,62.576
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Jakarta Central,1010,10,normal,8.04,coap_con,0.0,on_time,1,44.472,0.0,0.0,10,10,0,0,11,0,0,0,False,False,True,18.231
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Jakarta Central,1011,11,normal,7.46,coap_con,0.0,on_time,1,44.472,0.0,0.0,10,10,0,0,12,0,0,0,False,False,True,35.363
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Wedomartani,2000,0,warning,28.57,coap_con,0.0,on_time,0,,,,0,0,0,0,1,0,0,0,False,False,True,20.111
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Wedomartani,2001,1,warning,32.61,mqtt_qos1,100.0,on_time,0,,,,0,0,0,0,2,0,0,0,False,False,True,33.481
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Wedomartani,2002,2,warning,30.99,coap_con,0.0,on_time,0,,,,0,0,0,0,3,0,0,0,False,False,True,46.993
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Wedomartani,2003,3,warning,31.67,coap_con,0.0,on_time,0,,,,0,0,0,0,4,0,0,0,False,False,True,23.202
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Wedomartani,2004,4,warning,32.67,mqtt_qos1,100.0,on_time,0,,,,0,0,0,0,5,0,0,0,False,False,True,46.986
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Wedomartani,2005,5,warning,29.87,coap_con,0.0,on_time,0,,,,0,0,0,0,6,0,0,0,False,False,True,43.125
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Wedomartani,2006,6,warning,26.2,coap_con,0.0,on_time,0,,,,0,0,0,0,7,0,0,0,False,False,True,46.554
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Wedomartani,2007,7,warning,26.34,coap_con,0.0,on_time,0,,,,0,0,0,0,8,0,0,0,False,False,True,14.37
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Wedomartani,2008,8,warning,35.52,mqtt_qos1,100.0,on_time,0,,,,0,0,0,0,9,0,0,0,False,False,True,31.984
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Wedomartani,2009,9,critical,40.57,mqtt_qos1,100.0,on_time,0,,,,0,0,0,0,10,0,0,0,False,False,True,30.915
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Wedomartani,2010,10,critical,46.71,mqtt_qos1,100.0,on_time,1,33.772,0.0,0.0,10,10,0,0,11,0,0,0,False,False,True,61.475
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Wedomartani,2011,11,critical,48.5,mqtt_qos1,100.0,on_time,1,33.772,0.0,0.0,10,10,0,0,12,0,0,0,False,False,True,34.152
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Tabanan,3000,0,warning,29.9,coap_con,0.0,on_time,0,,,,0,0,0,0,1,0,0,0,False,False,True,45.561
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Tabanan,3001,1,warning,29.63,coap_con,0.0,on_time,0,,,,0,0,0,0,2,0,0,0,False,False,True,34.183
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Tabanan,3002,2,warning,29.28,coap_con,0.0,on_time,0,,,,0,0,0,0,3,0,0,0,False,False,True,46.839
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Tabanan,3003,3,warning,27.68,coap_con,0.0,on_time,0,,,,0,0,0,0,4,0,0,0,False,False,True,23.543
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Tabanan,3004,4,warning,27.38,coap_con,0.0,on_time,0,,,,0,0,0,0,5,0,0,0,False,False,True,18.987
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Tabanan,3005,5,warning,26.37,coap_con,0.0,on_time,0,,,,0,0,0,0,6,0,0,0,False,False,True,79.349
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Tabanan,3006,6,warning,22.5,coap_con,0.0,on_time,0,,,,0,0,0,0,7,0,0,0,False,False,True,47.753
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Tabanan,3007,7,warning,22.34,coap_con,0.0,on_time,0,,,,0,0,0,0,8,0,0,0,False,False,True,47.08
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Tabanan,3008,8,warning,20.52,coap_con,0.0,on_time,0,,,,0,0,0,0,9,0,0,0,False,False,True,72.962
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Tabanan,3009,9,warning,18.77,coap_con,0.0,on_time,0,,,,0,0,0,0,10,0,0,0,False,False,True,62.915
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Tabanan,3010,10,warning,16.94,coap_con,0.0,on_time,1,47.917,0.0,0.0,10,10,0,0,11,0,0,0,False,False,True,18.623
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Tabanan,3011,11,warning,18.95,coap_con,0.0,on_time,1,47.917,0.0,0.0,10,10,0,0,12,0,0,0,False,False,True,34.885
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Padang2 Uluwatu,4000,0,normal,5.69,coap_con,0.0,on_time,0,,,,0,0,0,0,1,0,0,0,False,False,True,19.371
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Padang2 Uluwatu,4001,1,normal,4.58,coap_con,0.0,on_time,0,,,,0,0,0,0,2,0,0,0,False,False,True,5.962
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Padang2 Uluwatu,4002,2,normal,3.69,coap_con,0.0,on_time,0,,,,0,0,0,0,3,0,0,0,False,False,True,20.649
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Padang2 Uluwatu,4003,3,normal,3.45,coap_con,0.0,on_time,0,,,,0,0,0,0,4,0,0,0,False,False,True,23.354
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Padang2 Uluwatu,4004,4,normal,3.44,coap_con,0.0,late,0,,,,0,0,0,0,10,1,1,0,True,False,True,2341.984
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Padang2 Uluwatu,4005,5,normal,3.92,coap_con,0.0,on_time,0,,,,0,0,0,0,5,0,0,0,False,False,True,48.383
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Padang2 Uluwatu,4006,6,normal,3.75,coap_con,0.0,on_time,0,,,,0,0,0,0,6,0,0,0,False,False,True,47.293
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Padang2 Uluwatu,4007,7,normal,3.88,coap_con,0.0,on_time,0,,,,0,0,0,0,7,0,0,0,False,False,True,46.665
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Padang2 Uluwatu,4008,8,normal,3.69,coap_con,0.0,on_time,0,,,,0,0,0,0,8,0,0,0,False,False,True,71.43
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Padang2 Uluwatu,4009,9,normal,4.35,coap_con,0.0,on_time,0,,,,0,0,0,0,9,0,0,0,False,False,True,38.625
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Padang2 Uluwatu,4010,10,normal,5.09,coap_con,0.0,on_time,2,35.748,5.132,5.132,10,9,1,0,11,1,1,0,False,False,True,76.045
+smoke-adaptive-dlow_llow-s1,dlow_llow,1,Padang2 Uluwatu,4011,11,normal,5.3,coap_con,0.0,late,2,35.748,5.132,5.132,10,9,1,0,12,2,2,0,True,False,True,2944.238
