@@ -1,2 +1,0 @@
-run_id,scenario,condition,seed,n_sent,n_recv,payload_bytes_total,wire_tcp,wire_udp,wire_total,duration_s
-char-mqtt_qos0-dlow_llow-s1,mqtt_qos0,dlow_llow,1,600,600,41740,82060,0,82060,13.1
