@@ -7,6 +7,7 @@ import socket
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -17,6 +18,7 @@ from simulation.collector import Collector, start_coap_server
 from simulation.mqtt_scheme import MqttSender
 from simulation.network_injector import Condition, Injector, InjectorServer, make_schedule
 from simulation.node_simulator import build_messages, slug
+from simulation.run_monitor import RunMonitor
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -27,7 +29,7 @@ STATIC = [Condition(d, l).name for d in C.LEVELS for l in C.LEVELS]
 MESSAGE_FIELDS = [
     "run_id", "scenario", "condition", "seed", "node", "msg_id", "seq",
     "category", "pm25_hourly", "pm25_24h", "protocol", "score", "acked",
-    "success", "t_send", "latency_ms", "payload_bytes",
+    "success", "t_send", "latency_ms", "queue_wait_ms", "payload_bytes",
 ]
 DIAGNOSTIC_FIELDS = [
     "run_id", "condition", "seed", "node", "msg_id", "seq", "category",
@@ -84,13 +86,18 @@ async def _wait_for_collector(collector, n_msgs, deadline):
         await asyncio.sleep(min(0.1, deadline - now))
 
 
-async def run_one(scenario, cond_name, seed, messages, run_id):
+async def run_one(scenario, cond_name, seed, messages, run_id,
+                  threshold=C.DEFAULT_SCORE, monitor_path=None):
+    monitor_path = Path(monitor_path) if monitor_path else None
     nodes = C.NODES
     n_msgs = sum(len(messages[n]) for n in nodes)
     injectors = [Injector(slug(n), seed) for n in nodes]
     servers = [InjectorServer(inj, C.TCP_PORT_BASE + i, C.UDP_PORT_BASE + i)
                for i, inj in enumerate(injectors)]
     collector, coap_srv, mq, co, ctl = Collector(), None, [], [], []
+    monitor = RunMonitor(run_id, scenario, cond_name, seed) if monitor_path else None
+    if monitor:
+        monitor.start()
     try:
         for s in servers:
             await s.start()
@@ -108,7 +115,8 @@ async def run_one(scenario, cond_name, seed, messages, run_id):
                 await c.start()
                 co.append(c)
         if scenario == "adaptive":
-            ctl = [AdaptiveController(mq[i], co[i]) for i in range(len(nodes))]
+            ctl = [AdaptiveController(mq[i], co[i], threshold)
+                   for i in range(len(nodes))]
 
         driver = ConditionDriver(injectors, cond_name, seed, n_msgs)
         senders = [make_sender(scenario, i, mq, co, ctl) for i in range(len(nodes))]
@@ -185,6 +193,7 @@ async def run_one(scenario, cond_name, seed, messages, run_id):
                     "acked": int(rec.get("acked", False)), "success": int(ok),
                     "t_send": round(ts - t0, 4) if ts else "",
                     "latency_ms": round((got[0] - ts) * 1000, 2) if ok else "",
+                    "queue_wait_ms": rec.get("queue_wait_ms", ""),
                     "payload_bytes": len(m["payload"])})
         wire_tcp = sum(i.bytes["tcp"] for i in injectors)
         wire_udp = sum(i.bytes["udp"] for i in injectors)
@@ -193,8 +202,12 @@ async def run_one(scenario, cond_name, seed, messages, run_id):
                    "payload_bytes_total": payload_total, "wire_tcp": wire_tcp,
                    "wire_udp": wire_udp, "wire_total": wire_tcp + wire_udp,
                    "duration_s": round(duration, 1)}
+        if monitor:
+            append_csv(monitor_path, [await monitor.stop()])
         return rows, summary
     finally:
+        if monitor and monitor.is_running():
+            await monitor.stop()
         for s in mq:
             await s.stop()
         for s in co:
@@ -237,7 +250,7 @@ def build_plan(mode, seeds):
     return [(sc, cd, sd) for sd in seeds for cd in conds for sc in scenarios]
 
 
-async def run_batch(mode, seeds):
+async def run_batch(mode, seeds, threshold=C.DEFAULT_SCORE):
     messages = build_messages(limit=12 if mode == "smoke" else None)
     out = C.RESULTS_DIR / {"smoke": "smoke", "char": "characterization",
                            "comp": "comparative"}[mode]
@@ -248,7 +261,10 @@ async def run_batch(mode, seeds):
         if run_id in finished:
             continue
         t = time.perf_counter()
-        rows, summ = await run_one(sc, cd, sd, messages, run_id)
+        rows, summ = await run_one(
+            sc, cd, sd, messages, run_id, threshold,
+            monitor_path=out / "monitor.csv",
+        )
         append_csv(out / "messages.csv", [
             {field: row.get(field, "") for field in MESSAGE_FIELDS}
             for row in rows
@@ -277,7 +293,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["smoke", "char", "comp"])
     ap.add_argument("--seeds", type=int, nargs="*", default=C.SEEDS)
+    ap.add_argument("--threshold", type=float, default=C.DEFAULT_SCORE,
+                     help="Batas skor fuzzy untuk memilih MQTT (default: 50)")
     args = ap.parse_args()
+    if not 0.0 <= args.threshold <= 100.0:
+        ap.error("--threshold harus berada pada rentang 0 sampai 100")
     broker = None
     if not broker_alive() and os.getenv("MOSQUITTO_PATH"):
         broker = subprocess.Popen([os.getenv("MOSQUITTO_PATH"), "-c", str(C.BROKER_CONF)])
@@ -285,7 +305,7 @@ def main():
     if not broker_alive():
         sys.exit(f"Broker tidak aktif di port {C.BROKER_PORT}. Jalankan Mosquitto dulu.")
     try:
-        asyncio.run(run_batch(args.mode, args.seeds))
+        asyncio.run(run_batch(args.mode, args.seeds, args.threshold))
     finally:
         if broker:
             broker.terminate()

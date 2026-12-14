@@ -9,8 +9,11 @@ class AdaptiveController:
     """Satu instance per node. Estimasi jaringan dari ACK, diperbarui tiap
     WINDOW pesan; PM2.5 24 jam dievaluasi pada tiap pesan."""
 
-    def __init__(self, mqtt_sender, coap_sender):
+    def __init__(self, mqtt_sender, coap_sender, threshold=C.DEFAULT_SCORE):
         self.mqtt, self.coap = mqtt_sender, coap_sender
+        self.threshold = float(threshold)
+        if not 0.0 <= self.threshold <= 100.0:
+            raise ValueError("threshold harus berada pada rentang 0 sampai 100")
         self.window = deque(maxlen=C.WINDOW)     # (delay_ms|None, first_try_failed, n_arah)
         self.n_sent = 0
         self.rtt_ms = self.loss_pct = None
@@ -58,7 +61,7 @@ class AdaptiveController:
         else:
             rtt = self.rtt_ms if self.rtt_ms is not None else C.RTT_MS["high"][1]
             score = compute_reliability(rtt, self.loss_pct, pm25_24h)
-        return score, map_to_protocol(score)
+        return score, map_to_protocol(score, self.threshold)
 
     async def _wait_for_refresh_window(self):
         """Metode no-op untuk kompatibilitas ke belakang.

@@ -186,8 +186,11 @@ def compute_reliability(rtt_ms, packet_loss_pct, pm25_24h):
     return _centroid_numpy(new_u, agg)
 
 
-def map_to_protocol(score):
-    """Map reliability need: CoAP CON at or below 50, otherwise MQTT QoS 1."""
-    if round(score, 1) > 50.0:
+def map_to_protocol(score, threshold=50.0):
+    """Map reliability need: CoAP CON at/below threshold, otherwise MQTT QoS 1."""
+    threshold = float(threshold)
+    if not 0.0 <= threshold <= 100.0:
+        raise ValueError("threshold harus berada pada rentang 0 sampai 100")
+    if round(score, 1) > threshold:
         return {"protocol": "MQTT", "qos": 1}
     return {"protocol": "CoAP", "mode": "CON"}

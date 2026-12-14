@@ -29,7 +29,7 @@ WHO_AQG, WHO_IT3 = 15.0, 37.5
 
 SEND_INTERVAL = 0.1    # detik per node (Tabel 3.7)
 DYNAMIC_BLOCK = 60     # kondisi berganti tiap 60 pesan (global)
-SEEDS = [1, 2, 3, 4, 5]
+SEEDS = list(range(1, 21))
 
 # Tabel 3.3
 LEVELS = ["low", "medium", "high"]

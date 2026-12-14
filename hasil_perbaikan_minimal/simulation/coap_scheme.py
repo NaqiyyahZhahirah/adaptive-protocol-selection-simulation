@@ -49,6 +49,16 @@ class CoapSender:
         self.waiters.append(fut)
         return await fut
 
+    async def _acquire_with_wait(self):
+        """Acquire a context and report only a real pool wait."""
+        pool_full = len(self.free) == 0 and len(self.all) >= self.max_ctx
+        started = time.perf_counter() if pool_full else None
+        ctx = await self._acquire()
+        queue_wait_ms = (
+            (time.perf_counter() - started) * 1000.0 if pool_full else 0.0
+        )
+        return ctx, queue_wait_ms
+
     def _release(self, ctx):
         while self.waiters:
             fut = self.waiters.pop(0)
@@ -62,9 +72,13 @@ class CoapSender:
                               mtype=aiocoap.CON if mode == "CON" else aiocoap.NON,
                               uri=f"coap://{C.HOST}:{self.port}/pm25",
                               payload=msg["payload"])
-        ctx = self.non_ctx if mode == "NON" else await self._acquire()
+        if mode == "NON":
+            ctx, queue_wait_ms = self.non_ctx, 0.0
+        else:
+            ctx, queue_wait_ms = await self._acquire_with_wait()
         rec = {"protocol": f"coap_{mode.lower()}", "t_send": time.perf_counter(),
-               "t_ack": None, "acked": False}
+               "t_ack": None, "acked": False,
+               "queue_wait_ms": round(queue_wait_ms, 3)}
         try:
             await asyncio.wait_for(ctx.request(req).response, C.COAP_WAIT[mode])
             rec.update(t_ack=time.perf_counter(), acked=True)
