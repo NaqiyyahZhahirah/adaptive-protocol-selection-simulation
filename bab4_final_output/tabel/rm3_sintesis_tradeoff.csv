@@ -1,0 +1,81 @@
+baseline,metric,condition,delta_mean_pct,arah,n_seed
+mqtt_qos1,pdr_pct,dhigh_lhigh,0.0,setara,5
+mqtt_qos1,pdr_pct,dhigh_llow,0.0,setara,5
+mqtt_qos1,pdr_pct,dhigh_lmedium,0.0,setara,5
+mqtt_qos1,pdr_pct,dlow_lhigh,0.0,setara,5
+mqtt_qos1,pdr_pct,dlow_llow,0.0,setara,5
+mqtt_qos1,pdr_pct,dlow_lmedium,0.0,setara,5
+mqtt_qos1,pdr_pct,dmedium_lhigh,0.0,setara,5
+mqtt_qos1,pdr_pct,dmedium_llow,0.0,setara,5
+mqtt_qos1,pdr_pct,dmedium_lmedium,0.0,setara,5
+mqtt_qos1,pdr_pct,dynamic,0.0,setara,5
+mqtt_qos1,latency_median,dhigh_lhigh,-38.220758002411735,adaptive lebih rendah,5
+mqtt_qos1,latency_median,dhigh_llow,-1.5065037623682127,adaptive lebih rendah,5
+mqtt_qos1,latency_median,dhigh_lmedium,-52.102953321864604,adaptive lebih rendah,5
+mqtt_qos1,latency_median,dlow_lhigh,-80.45981031078497,adaptive lebih rendah,5
+mqtt_qos1,latency_median,dlow_llow,-25.792299091266397,adaptive lebih rendah,5
+mqtt_qos1,latency_median,dlow_lmedium,-95.66567444180927,adaptive lebih rendah,5
+mqtt_qos1,latency_median,dmedium_lhigh,-23.194974820203747,adaptive lebih rendah,5
+mqtt_qos1,latency_median,dmedium_llow,-8.796951879718879,adaptive lebih rendah,5
+mqtt_qos1,latency_median,dmedium_lmedium,-71.9162302655308,adaptive lebih rendah,5
+mqtt_qos1,latency_median,dynamic,-82.43970164954597,adaptive lebih rendah,5
+mqtt_qos1,latency_p95,dhigh_lhigh,-16.629562938872443,adaptive lebih rendah,5
+mqtt_qos1,latency_p95,dhigh_llow,-39.032684318646,adaptive lebih rendah,5
+mqtt_qos1,latency_p95,dhigh_lmedium,-13.962853992414969,adaptive lebih rendah,5
+mqtt_qos1,latency_p95,dlow_lhigh,7.886324370496813,adaptive lebih tinggi,5
+mqtt_qos1,latency_p95,dlow_llow,-94.36936695665534,adaptive lebih rendah,5
+mqtt_qos1,latency_p95,dlow_lmedium,-3.7676897691416498,adaptive lebih rendah,5
+mqtt_qos1,latency_p95,dmedium_lhigh,5.084561460878211,adaptive lebih tinggi,5
+mqtt_qos1,latency_p95,dmedium_llow,-58.21672681311772,adaptive lebih rendah,5
+mqtt_qos1,latency_p95,dmedium_lmedium,-25.512948317927094,adaptive lebih rendah,5
+mqtt_qos1,latency_p95,dynamic,-14.529606269842054,adaptive lebih rendah,5
+mqtt_qos1,overhead_pct,dhigh_lhigh,0.38998709339571247,adaptive lebih tinggi,5
+mqtt_qos1,overhead_pct,dhigh_llow,-7.5911012774108,adaptive lebih rendah,5
+mqtt_qos1,overhead_pct,dhigh_lmedium,-3.2518127657171134,adaptive lebih rendah,5
+mqtt_qos1,overhead_pct,dlow_lhigh,0.8209577948360984,adaptive lebih tinggi,5
+mqtt_qos1,overhead_pct,dlow_llow,-13.212484748942552,adaptive lebih rendah,5
+mqtt_qos1,overhead_pct,dlow_lmedium,-4.89439720580808,adaptive lebih rendah,5
+mqtt_qos1,overhead_pct,dmedium_lhigh,0.37607795513606,adaptive lebih tinggi,5
+mqtt_qos1,overhead_pct,dmedium_llow,-8.144608933886913,adaptive lebih rendah,5
+mqtt_qos1,overhead_pct,dmedium_lmedium,-2.796820391545645,adaptive lebih rendah,5
+mqtt_qos1,overhead_pct,dynamic,-2.0791294395320863,adaptive lebih rendah,5
+coap_con,pdr_pct,dhigh_lhigh,0.13366759537914458,adaptive lebih tinggi,5
+coap_con,pdr_pct,dhigh_llow,0.0,setara,5
+coap_con,pdr_pct,dhigh_lmedium,0.0,setara,5
+coap_con,pdr_pct,dlow_lhigh,0.03338898163606105,adaptive lebih tinggi,5
+coap_con,pdr_pct,dlow_llow,0.0,setara,5
+coap_con,pdr_pct,dlow_lmedium,0.03338898163606105,adaptive lebih tinggi,5
+coap_con,pdr_pct,dmedium_lhigh,0.10027861374308351,adaptive lebih tinggi,5
+coap_con,pdr_pct,dmedium_llow,0.0,setara,5
+coap_con,pdr_pct,dmedium_lmedium,0.0,setara,5
+coap_con,pdr_pct,dynamic,0.03338898163606105,adaptive lebih tinggi,5
+coap_con,latency_median,dhigh_lhigh,751.8136092076867,adaptive lebih tinggi,5
+coap_con,latency_median,dhigh_llow,1.798814938384605,adaptive lebih tinggi,5
+coap_con,latency_median,dhigh_lmedium,89.74430814399497,adaptive lebih tinggi,5
+coap_con,latency_median,dlow_lhigh,1923.3264435401852,adaptive lebih tinggi,5
+coap_con,latency_median,dlow_llow,-22.70674104249958,adaptive lebih rendah,5
+coap_con,latency_median,dlow_lmedium,-1.5137021451549337,adaptive lebih rendah,5
+coap_con,latency_median,dmedium_lhigh,1506.4961504365629,adaptive lebih tinggi,5
+coap_con,latency_median,dmedium_llow,10.93500283225841,adaptive lebih tinggi,5
+coap_con,latency_median,dmedium_lmedium,122.89032227379603,adaptive lebih tinggi,5
+coap_con,latency_median,dynamic,80.59071582570421,adaptive lebih tinggi,5
+coap_con,latency_p95,dhigh_lhigh,227.57983740290382,adaptive lebih tinggi,5
+coap_con,latency_p95,dhigh_llow,261.8167892441394,adaptive lebih tinggi,5
+coap_con,latency_p95,dhigh_lmedium,7.662204521582423,adaptive lebih tinggi,5
+coap_con,latency_p95,dlow_lhigh,115.73169216582528,adaptive lebih tinggi,5
+coap_con,latency_p95,dlow_llow,46.199026421954656,adaptive lebih tinggi,5
+coap_con,latency_p95,dlow_lmedium,-6.537976900130422,adaptive lebih rendah,5
+coap_con,latency_p95,dmedium_lhigh,228.2384602565964,adaptive lebih tinggi,5
+coap_con,latency_p95,dmedium_llow,214.79886406803107,adaptive lebih tinggi,5
+coap_con,latency_p95,dmedium_lmedium,-3.6651801499472016,adaptive lebih rendah,5
+coap_con,latency_p95,dynamic,265.0067625256864,adaptive lebih tinggi,5
+coap_con,overhead_pct,dhigh_lhigh,-1.2436995961710031,adaptive lebih rendah,5
+coap_con,overhead_pct,dhigh_llow,7.023313945818446,adaptive lebih tinggi,5
+coap_con,overhead_pct,dhigh_lmedium,3.438504347965252,adaptive lebih tinggi,5
+coap_con,overhead_pct,dlow_lhigh,-0.7823478658288272,adaptive lebih rendah,5
+coap_con,overhead_pct,dlow_llow,0.719793078435106,adaptive lebih tinggi,5
+coap_con,overhead_pct,dlow_lmedium,0.9399675647238903,adaptive lebih tinggi,5
+coap_con,overhead_pct,dmedium_lhigh,-1.133280452259354,adaptive lebih rendah,5
+coap_con,overhead_pct,dmedium_llow,6.773225556257832,adaptive lebih tinggi,5
+coap_con,overhead_pct,dmedium_lmedium,3.2417412126776277,adaptive lebih tinggi,5
+coap_con,overhead_pct,dynamic,4.292603997111691,adaptive lebih tinggi,5

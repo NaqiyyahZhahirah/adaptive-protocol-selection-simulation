@@ -3,10 +3,11 @@ import nbformat as nbf
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
-outdir = root / "analisis_hasil"
+outdir = root / "bab4_final_output"
 outdir.mkdir(exist_ok=True)
 (outdir / "tabel").mkdir(exist_ok=True)
 (outdir / "gambar").mkdir(exist_ok=True)
+(outdir / "ringkasan").mkdir(exist_ok=True)
 
 nb = nbf.v4.new_notebook()
 nb["metadata"] = {
@@ -47,10 +48,12 @@ if not (PROJECT / "simulation" / "config.py").is_file() and (PROJECT.parent / "s
 
 CHAR_DIR = PROJECT / "results_full" / "characterization"
 COMP_DIR = PROJECT / "results_no_override" / "comparative"
-TABLE_DIR = PROJECT / "analisis_hasil" / "tabel"
-FIG_DIR = PROJECT / "analisis_hasil" / "gambar"
+TABLE_DIR = PROJECT / "bab4_final_output" / "tabel"
+FIG_DIR = PROJECT / "bab4_final_output" / "gambar"
+SUMMARY_DIR = PROJECT / "bab4_final_output" / "ringkasan"
 TABLE_DIR.mkdir(parents=True, exist_ok=True)
 FIG_DIR.mkdir(parents=True, exist_ok=True)
+SUMMARY_DIR.mkdir(parents=True, exist_ok=True)
 for d in (TABLE_DIR, FIG_DIR):
     for p in d.iterdir():
         if p.is_file():
@@ -537,6 +540,79 @@ fig.suptitle("RM3.7 — Kondisi dynamic: sebaran 5 seed")
 fig.tight_layout(); fig.savefig(FIG_DIR/"rm3_dynamic_boxplot.png",bbox_inches="tight"); plt.show()
 """)
 
+code("""
+# Tabel format Bab IV: mean ± SD antar-seed dan n seed valid.
+conditions_static = [
+    "dlow_llow","dlow_lmedium","dlow_lhigh",
+    "dmedium_llow","dmedium_lmedium","dmedium_lhigh",
+    "dhigh_llow","dhigh_lmedium","dhigh_lhigh",
+]
+rm1_scenarios = ["mqtt_qos0","mqtt_qos1","mqtt_qos2","coap_non","coap_con"]
+rm1_labels = {"mqtt_qos0":"MQTT QoS 0","mqtt_qos1":"MQTT QoS 1","mqtt_qos2":"MQTT QoS 2","coap_non":"CoAP NON","coap_con":"CoAP CON"}
+
+def format_mean_sd_table(df, scenarios, metric):
+    out = pd.DataFrame(index=pd.Index(conditions_static, name="condition"))
+    n_out = pd.DataFrame(index=out.index)
+    for sc in scenarios:
+        vals=[]
+        ns=[]
+        for cond in conditions_static:
+            s = numeric(df[(df.scenario==sc) & (df.condition==cond)][metric]).dropna()
+            vals.append(f"{s.mean():.2f} ± {s.std(ddof=1):.2f}" if len(s)>1 else (f"{s.mean():.2f}" if len(s)==1 else "-"))
+            ns.append(int(s.count()))
+        out[rm1_labels.get(sc,sc)] = vals
+        n_out[rm1_labels.get(sc,sc)] = ns
+    return out.reset_index(), n_out.reset_index()
+
+for metric, fname in [
+    ("pdr_pct","rm1_tabel_pdr"),
+    ("latency_median","rm1_tabel_median_latency"),
+    ("latency_mean","rm1_tabel_mean_latency"),
+    ("latency_p95","rm1_tabel_p95_latency"),
+    ("overhead_pct","rm1_tabel_overhead"),
+]:
+    tab,n_tab=format_mean_sd_table(char_rm,rm1_scenarios,metric)
+    display(tab)
+    tab.to_csv(TABLE_DIR/f"{fname}.csv",index=False)
+    tab.to_markdown(TABLE_DIR/f"{fname}.md",index=False)
+    n_tab.to_csv(TABLE_DIR/f"{fname}_n.csv",index=False)
+
+# RM3 format tabel terpisah untuk tiga skenario.
+rm3_scenarios=["adaptive","coap_con","mqtt_qos1"]
+rm3_labels={"adaptive":"Adaptive","coap_con":"CoAP CON","mqtt_qos1":"MQTT QoS 1"}
+for metric,fname in [
+    ("pdr_pct","rm3_tabel_pdr"),
+    ("latency_median","rm3_tabel_median_latency"),
+    ("latency_mean","rm3_tabel_mean_latency"),
+    ("latency_p95","rm3_tabel_p95_latency"),
+    ("overhead_pct","rm3_tabel_overhead"),
+]:
+    tab,n_tab=format_mean_sd_table(comp_rm,rm3_scenarios,metric)
+    display(tab)
+    tab.to_csv(TABLE_DIR/f"{fname}.csv",index=False)
+    tab.to_markdown(TABLE_DIR/f"{fname}.md",index=False)
+    n_tab.to_csv(TABLE_DIR/f"{fname}_n.csv",index=False)
+
+# Analisis kategori: unit pesan diringkas per run terlebih dahulu.
+cat_run = (
+    comp_msgs.assign(latency_ms=numeric(comp_msgs["latency_ms"]))
+    .loc[lambda x: (numeric(x["success"])==1) & x["latency_ms"].notna()]
+    .groupby(["run_id","scenario","condition","seed","category"])["latency_ms"]
+    .agg(latency_median="median", latency_mean="mean", latency_p95=lambda s:s.quantile(.95))
+    .reset_index()
+)
+cat_summary=ci_summary(cat_run,["scenario","condition","category"],["latency_median","latency_mean","latency_p95"])
+display(cat_summary)
+cat_summary.to_csv(TABLE_DIR/"rm_f_kategori_latensi_run.csv",index=False)
+cat_summary.to_markdown(TABLE_DIR/"rm_f_kategori_latensi_run.md",index=False)
+
+# Ringkasan tabel khusus kondisi dynamic.
+dyn_summary=ci_summary(comp_rm[comp_rm.condition=="dynamic"],["scenario"],["pdr_pct","latency_median","latency_mean","latency_p95","overhead_pct"])
+display(dyn_summary)
+dyn_summary.to_csv(TABLE_DIR/"rm_g_dynamic_ringkasan.csv",index=False)
+dyn_summary.to_markdown(TABLE_DIR/"rm_g_dynamic_ringkasan.md",index=False)
+""")
+
 md("""## 6. Sintesis, Validitas, dan Artefak
 
 ### Hasil yang boleh dinyatakan
@@ -574,6 +650,35 @@ synthesis=pd.DataFrame(synthesis_rows)
 display(synthesis)
 synthesis.to_csv(TABLE_DIR/"rm3_sintesis_tradeoff.csv",index=False)
 synthesis.to_markdown(TABLE_DIR/"rm3_sintesis_tradeoff.md",index=False)
+
+# Ringkasan jumlah kondisi lebih baik/setara/l lebih buruk terhadap masing-masing baseline.
+def arah_perbandingan(row):
+    metric, mean = row["metric"], row["delta_mean_pct"]
+    if abs(mean) < 1e-12:
+        return "setara"
+    if metric == "pdr_pct":
+        return "lebih baik" if mean > 0 else "lebih buruk"
+    return "lebih baik" if mean < 0 else "lebih buruk"
+
+synthesis["arah_ringkas"] = synthesis.apply(arah_perbandingan, axis=1)
+ringkasan_counts = (
+    synthesis.groupby(["baseline", "metric", "arah_ringkas"])
+    .size().rename("jumlah_kondisi").reset_index()
+)
+ringkasan_counts.to_csv(TABLE_DIR/"rm3_ringkasan_arah.csv", index=False)
+ringkasan_counts.to_markdown(TABLE_DIR/"rm3_ringkasan_arah.md", index=False)
+
+SUMMARY_DIR.mkdir(parents=True, exist_ok=True)
+summary_md = (
+    "# Ringkasan hasil utama Bab IV\\n\\n"
+    "Ringkasan berikut bersifat deskriptif dan hanya membandingkan rata-rata Δ relatif "
+    "antar-pasangan seed pada kondisi yang tersedia.\\n\\n"
+    + ringkasan_counts.to_markdown(index=False)
+    + "\\n\\nBatas penting: lima seed bukan lima data PM2.5 independen; "
+    "hasil tidak dinyatakan signifikan secara statistik.\\n"
+)
+(SUMMARY_DIR / "ringkasan_hasil.md").write_text(summary_md, encoding="utf-8")
+(SUMMARY_DIR / "ringkasan_hasil.txt").write_text(summary_md, encoding="utf-8")
 
 artifact_rows=[
     ["analisis_hasil/analisis_hasil.ipynb","Notebook","RM1-RM3","Notebook final dan reproducible"],
@@ -615,9 +720,27 @@ added.to_csv(TABLE_DIR/"daftar_analisis_baru.csv",index=False)
 added.to_markdown(TABLE_DIR/"daftar_analisis_baru.md",index=False)
 
 display(art); display(changes); display(added)
+
+# Ekspor seluruh tabel CSV yang dihasilkan notebook ke satu workbook Excel.
+csv_files = sorted(TABLE_DIR.glob("*.csv"))
+if csv_files:
+    excel_path = PROJECT / "bab4_final_output" / "bab4_final_tabel.xlsx"
+    with pd.ExcelWriter(excel_path, engine="openpyxl") as writer:
+        used_names = set()
+        for csv_path in csv_files:
+            sheet = csv_path.stem[:31]
+            base = sheet
+            i = 1
+            while sheet in used_names:
+                suffix = f"_{i}"
+                sheet = base[:31-len(suffix)] + suffix
+                i += 1
+            used_names.add(sheet)
+            pd.read_csv(csv_path).to_excel(writer, sheet_name=sheet, index=False)
+    print("Workbook:", excel_path)
 print("Notebook final selesai dieksekusi.")
 """)
 
-source = outdir / "analisis_hasil.ipynb"
+source = root / "bab4_final.ipynb"
 nbf.write(nb, source)
 print("Wrote", source)

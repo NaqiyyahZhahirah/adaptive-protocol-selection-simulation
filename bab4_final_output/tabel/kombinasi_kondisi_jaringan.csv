@@ -1,0 +1,10 @@
+delay,loss,condition
+low,low,dlow_llow
+low,medium,dlow_lmedium
+low,high,dlow_lhigh
+medium,low,dmedium_llow
+medium,medium,dmedium_lmedium
+medium,high,dmedium_lhigh
+high,low,dhigh_llow
+high,medium,dhigh_lmedium
+high,high,dhigh_lhigh

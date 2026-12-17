@@ -1,0 +1,10 @@
+condition,MQTT QoS 0,MQTT QoS 1,MQTT QoS 2,CoAP NON,CoAP CON
+dlow_llow,5,5,5,5,5
+dlow_lmedium,5,5,5,5,5
+dlow_lhigh,5,5,5,5,5
+dmedium_llow,5,5,5,5,5
+dmedium_lmedium,5,5,5,5,5
+dmedium_lhigh,5,5,5,5,5
+dhigh_llow,5,5,5,5,5
+dhigh_lmedium,5,5,5,5,5
+dhigh_lhigh,5,5,5,5,5

@@ -1,0 +1,201 @@
+Lampiran 1. Pengambilan dan seleksi stasiun OpenAQ
+
+def select_stations(profiles):
+    eligible = [p for p in profiles
+                if p["n_obs"] >= MIN_OBS and p["n_categories"] >= MIN_CATEGORIES]
+    eligible.sort(key=lambda p: p["n_obs"], reverse=True)
+    if len(eligible) <= N_STATIONS_MAX:
+        return eligible
+
+    chosen, covered = [], set()
+    for p in eligible:
+        cats = set()
+        if p["pct_normal"]: cats.add("normal")
+        if p["pct_warning"]: cats.add("warning")
+        if p["pct_critical"]: cats.add("critical")
+        if cats - covered:
+            chosen.append(p)
+            covered |= cats
+        if len(chosen) == N_STATIONS_MAX:
+            break
+    for p in eligible:
+        if len(chosen) >= N_STATIONS_MAX:
+            break
+        if p not in chosen:
+            chosen.append(p)
+    return chosen[:N_STATIONS_MAX]
+
+
+Lampiran 2. Pemrosesan PM2.5 dan pembentukan kategori
+
+def category(v):
+    if v <= C.WHO_AQG:
+        return "normal"
+    return "warning" if v <= C.WHO_IT3 else "critical"
+
+def load_points():
+    df = pd.read_csv(C.PAYLOAD_CSV)
+    df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
+    out = {}
+    for name, g in df.groupby("location"):
+        s = g.sort_values("timestamp").set_index("timestamp")["pm25"]
+        roll = s.rolling("24h", min_periods=C.MIN_PERIODS).mean()
+        pts = pd.DataFrame({"pm25": s, "pm25_24h": roll}).dropna()
+        pts["category"] = pts["pm25_24h"].map(category)
+        out[name] = pts
+    return out
+
+
+Lampiran 3. Pemrosesan trace CAIDA
+
+def parse_hops(hop_fields):
+    answered = silent = tries_total = tries_lost = 0
+    for h in hop_fields:
+        if h == "q":
+            silent += 1
+            continue
+        for resp in h.split(";"):
+            parts = resp.split(",")
+            if len(parts) != 3:
+                continue
+            try:
+                n = int(parts[2])
+            except ValueError:
+                continue
+            answered += 1
+            tries_total += n
+            tries_lost += n - 1
+    return answered, silent, tries_total, tries_lost
+
+
+Lampiran 4. Pembentukan payload simulasi
+
+ALLOCATION = {
+    "Bogor Selatan":   {"normal": 40, "warning": 40, "critical": 40},
+    "Jakarta Central": {"normal": 80, "warning": 40, "critical": 0},
+    "Wedomartani":     {"normal": 0,  "warning": 40, "critical": 80},
+    "Tabanan":         {"normal": 0,  "warning": 40, "critical": 80},
+    "Padang2 Uluwatu": {"normal": 80, "warning": 40, "critical": 0},
+}
+
+payload = json.dumps(
+    {"id": slug(node), "ts": ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
+     "pm25": round(float(row.pm25), 1), "m": mid},
+    separators=(",", ":")
+).encode()
+
+
+Lampiran 5. Fuzzy Decision Engine
+
+RULE_TABLE = {
+    "normal":   [["low", "low", "medium"],
+                 ["low", "medium", "medium"],
+                 ["medium", "medium", "high"]],
+    "warning":  [["low", "medium", "medium"],
+                 ["medium", "medium", "high"],
+                 ["medium", "high", "high"]],
+    "critical": [["medium", "high", "high"],
+                 ["high", "high", "high"],
+                 ["high", "high", "high"]],
+}
+
+def map_to_protocol(score):
+    if round(score, 1) > 50.0:
+        return {"protocol": "MQTT", "qos": 1}
+    return {"protocol": "CoAP", "mode": "CON"}
+
+def compute_reliability(rtt_ms, packet_loss_pct, pm25_24h):
+    r = float(np.clip(rtt_ms, 0, RTT_MAX))
+    l = float(np.clip(packet_loss_pct, 0, LOSS_MAX))
+    p = float(np.clip(pm25_24h, 0, V_MAKS))
+    mu_r = tuple(float(np.interp(r, _RTT_U, x))
+                 for x in (_RTT_LOW, _RTT_MED, _RTT_HIGH))
+    mu_l = tuple(float(np.interp(l, _LOSS_U, x))
+                 for x in (_LOSS_LOW, _LOSS_MED, _LOSS_HIGH))
+    mu_p = tuple(float(np.interp(p, _PM25_U, x))
+                 for x in (_PM25_NORM, _PM25_WARN, _PM25_CRIT))
+
+    act = {}
+    for out_lv, rule_idx in (("low", _RULE_LOW), ("med", _RULE_MED), ("high", _RULE_HIGH)):
+        act[out_lv] = max((min(mu_p[pi], mu_l[li], mu_r[rj])
+                           for pi, li, rj in rule_idx), default=0.0)
+
+    new_vals = []
+    new_vals.extend(_interp_universe_fast(_REL_U, _REL_LOW, act["low"]).tolist())
+    new_vals.extend(_interp_universe_fast(_REL_U, _REL_MED, act["med"]).tolist())
+    new_vals.extend(_interp_universe_fast(_REL_U, _REL_HIGH, act["high"]).tolist())
+    new_u = np.union1d(_REL_U, new_vals)
+    agg = np.fmax(
+        np.minimum(act["low"], np.interp(new_u, _REL_U, _REL_LOW)),
+        np.fmax(
+            np.minimum(act["med"], np.interp(new_u, _REL_U, _REL_MED)),
+            np.minimum(act["high"], np.interp(new_u, _REL_U, _REL_HIGH))))
+    return _centroid_numpy(new_u, agg)
+
+
+Lampiran 6. Mekanisme adaptif dan Sliding Window Estimator
+
+def _refresh(self):
+    obs = list(self.window)
+    if not obs:
+        return
+
+    f = sum(1 for _, bad, _ in obs if bad) / len(obs)
+    mean_dir = sum(n for _, _, n in obs) / len(obs)
+
+    # Estimasi kegagalan pengiriman pertama yang ditransformasikan per arah.
+    self.loss_pct = 100.0 * (1.0 - (1.0 - f) ** (1.0 / mean_dir))
+    rtts = [r for r, bad, _ in obs if not bad and r is not None]
+    self.rtt_ms = sum(rtts) / len(rtts) if rtts else None
+
+def decide(self, pm25_24h, category: str = ""):
+    if self.loss_pct is None:
+        rtt = self.rtt_ms if self.rtt_ms is not None else 20.0
+        score = compute_reliability(rtt, 0.0, pm25_24h)
+    else:
+        rtt = self.rtt_ms if self.rtt_ms is not None else C.RTT_MS["high"][1]
+        score = compute_reliability(rtt, self.loss_pct, pm25_24h)
+    return score, map_to_protocol(score)
+
+
+Lampiran 7. Jaringan dan protokol
+
+# Network Injector: emulasi TCP/MQTT menggunakan delay dan penalti backoff.
+extra, tries = 0.0, 0
+d = inj.one_way_delay()
+while tries < C.TCP_MAX_TRIES and inj.is_lost():
+    extra += C.TCP_RTO_MIN * (2 ** tries)
+    tries += 1
+
+# Paho MQTT QoS 1: on_publish dipakai sebagai completion/PUBACK pada MQTT 3.1.1.
+info = self.client.publish(topic, msg["payload"], qos=qos)
+if qos > 0:
+    self.client.on_publish = self._on_publish
+
+# CoAP CON:
+request = aiocoap.Message(
+    code=aiocoap.POST,
+    mtype=aiocoap.CON,
+    uri=f"coap://{C.HOST}:{self.port}/pm25",
+    payload=msg["payload"],
+)
+await asyncio.wait_for(ctx.request(request).response, C.COAP_WAIT["CON"])
+
+
+Lampiran 8. Orkestrasi dan perhitungan metrik
+
+CHAR_SCENARIOS = ["mqtt_qos0", "mqtt_qos1", "mqtt_qos2", "coap_non", "coap_con"]
+COMP_SCENARIOS = ["mqtt_qos1", "coap_con", "adaptive"]
+STATIC = [Condition(d, l).name for d in C.LEVELS for l in C.LEVELS]
+
+async def run_batch(mode, seeds):
+    messages = build_messages(limit=12 if mode == "smoke" else None)
+    plan = build_plan(mode, seeds)
+    for scenario, condition, seed in plan:
+        await run_one(scenario, condition, seed, messages)
+
+df["pdr_pct"] = 100 * df.n_recv / df.n_sent
+df["overhead_pct"] = 100 * (
+    df.wire_total - df.payload_bytes_total
+) / df.wire_total
+df["bytes_per_delivered"] = df.wire_total / df.n_recv.replace(0, np.nan)
