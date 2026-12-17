@@ -1,0 +1,68 @@
+LAPORAN AUDIT DAN REFACTOR NOTEBOOK ANALISIS
+Tanggal audit: 2026-12-17
+
+1. Ruang lingkup
+Notebook final dibuat dari data final project dan implementasi aktual. Notebook lama tidak dipakai sebagai sumber angka; notebook lama hanya diaudit untuk mengidentifikasi redundansi dan narasi legacy.
+
+2. Temuan utama
+- Struktur data final: 225 run karakterisasi dan 150 run komparatif tersedia.
+- Skema CSV dibaca dari file aktual dan divalidasi.
+- Tidak ada run duplikat atau kombinasi yang hilang pada hasil desain final yang tersedia.
+- Tidak ditemukan mechanism Priority Override pada adaptive controller aktual. Semua kategori diproses oleh fuzzy engine.
+- Narasi Priority Override lama masih ditemukan pada Streamlit dan telah diperbaiki.
+- Estimator loss/failure merupakan kegagalan percobaan pertama yang ditransformasikan dalam implementasi, bukan packet loss jaringan terukur.
+- RTT estimator berasal pengamatan ACK controller, bukan pengukuran RTT independen.
+- UDP/CoAP dan TCP/MQTT memiliki perlakuan loss/delay yang tidak identik pada injector.
+- Wire byte adalah pencatatan/model Network Injector, bukan packet capture.
+- Lima seed mengubah keacakan jaringan; DATA_SEED=0 menjaga sampel PM2.5 tetap.
+- Profil CAIDA/trace mentah tidak tersedia pada root saat audit. Notebook tidak menghitung ulang atau mengarang profil CAIDA.
+
+3. Perubahan notebook
+- Mengganti notebook lama yang panjang dan berisi output lama dengan notebook ringkas berbasis RM1-RM3.
+- Menambahkan validasi data terstruktur.
+- Menambahkan karakteristik PM2.5 dan node/kategori.
+- Menambahkan analisis RM1 PDR/ACK, latensi, overhead, dan pengaruh delay/loss.
+- Menambahkan keputusan adaptive per kategori/kondisi.
+- Menambahkan ringkasan estimator dan cold start berbasis diagnostics aktual.
+- Menambahkan time series adaptive dynamic representatif.
+- Menambahkan sensitivitas threshold 40/50/60 sebagai analisis keputusan ulang, bukan eksperimen ulang.
+- Menambahkan delta berpasangan RM3 dan dynamic boxplot.
+- Menambahkan daftar artefak, analisis dihapus, analisis baru, dan keterbatasan.
+
+4. Analisis yang dihapus
+- Tabel/grafik lama yang redundant atau berasal dari notebook eksekusi lama.
+- Output eksekusi panjang dan visualisasi berulang.
+- Interpretasi yang mengandalkan Priority Override.
+- Analisis performa threshold 40/60 yang mungkin tersirat sebagai eksperimen.
+
+5. Analisis yang ditambahkan
+- Validasi dataset dan missing value.
+- Karakteristik PM2.5.
+- Pengaruh delay/loss pada karakterisasi.
+- Cold start aktual dari data diagnostics.
+- Time series dinamis.
+- Sensitivitas threshold hanya pada keputusan score.
+- Daftar artefak final.
+
+6. Masalah yang tidak dapat ditutup oleh notebook
+- Tidak ada trace/profile CAIDA pada root untuk verifikasi kuantil aktual.
+- Tidak ada file koreksi dosen yang teridentifikasi pada root saat audit.
+- Data tidak menyediakan counterfactual performa untuk threshold 40/60.
+- Diagnostics tidak menyediakan kondisi raw injector yang terpisah pada setiap pesan dinamis; kondisi pada messages/diagnostics dipakai sesuai log yang tersedia dan dijelaskan sebagai keterbatasan.
+
+7. Keterbatasan metodologi untuk BAB IV
+- Unit utama run/pasangan seed, bukan seluruh pesan sebagai observasi independen.
+- Lima seed bukan lima sampel independen PM2.5.
+- Tidak ada klaim signifikansi inferensial.
+- PDR collector berbeda dari ACK.
+- Latensi hanya untuk pesan diterima.
+- P95 dihitung per run lebih dulu jika tersedia sebagai statistik per run.
+- Estimator tidak harus sama dengan parameter injeksi.
+- Overhead wire bukan packet capture.
+- MQTT/TCP dan CoAP/UDP memiliki mekanisme emulasi loss yang berbeda.
+
+8. Validasi akhir
+- Notebook final dieksekusi dari awal dan tidak ada error output.
+- Notebook diekspor ke HTML.
+- Seluruh tabel final diregenerasi dari data final.
+- Seluruh PNG final disimpan pada resolusi 300 DPI sesuai ukuran pixel/metadata figure.

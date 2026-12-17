@@ -188,7 +188,7 @@ with tab_results:
         shares.index = ["Normal", "Peringatan", "Kritis"]
         st.markdown("**Proporsi keputusan protokol pada tiap kategori PM2.5**")
         st.bar_chart(shares, color=["#c9f31d", "#5e8bff"])
-        st.caption("Kategori normal mendapat override CoAP CON. Data warning dan critical ditentukan oleh skor fuzzy dan ambang skor 50.")
+        st.caption("Semua kategori diputuskan oleh Fuzzy Decision Engine berdasarkan skor fuzzy; threshold utama adalah 50.")
     else:
         st.info("Kolom kategori/protokol adaptif tidak tersedia pada dataset ini.")
     with st.expander("Lihat tabel ringkasan run"):
@@ -273,7 +273,7 @@ with tab_method:
         ("02", "Pilih stasiun yang layak", "Jendela hingga 30 hari terbaru yang tersedia diprofilkan. Stasiun dipilih bila punya sedikitnya 120 observasi dan mencakup sekurangnya dua kategori setelah rata-rata bergerak 24 jam. Kelengkapan dicatat sebagai informasi, bukan syarat seleksi." , "Ambang pilihan: ≥120 observasi · ≥2 kategori"),
         ("03", "Bentuk payload simulasi", "Data diurutkan per waktu. Nilai PM2.5 memakai rolling mean 24 jam dengan minimum 18 observasi. Kategori ditetapkan: normal ≤15 µg/m³, warning >15 sampai 37.5, critical >37.5. Sampel berstrata per node/kategori membentuk 600 pesan yang sama untuk semua skenario.", "OpenAQ-dataset/data/pm25_payload.csv → build_messages()"),
         ("04", "Analisis trace CAIDA dan bentuk kondisi jaringan", "Bab 4 meringkas traces_parsed.csv: RTT dihitung dari trace replied dengan RTT positif; packet loss dihitung per monitor per jendela satu jam sebagai tries_lost/tries_total dan hanya dipakai bila jendela berisi ≥200 trace. Kuantil trace menjadi dasar karakterisasi rentang RTT/loss. Eksperimen kemudian mengemulasikan kondisi low/medium/high melalui proxy, bukan replay trace mentah: delay acak, loss UDP membuang datagram, dan loss TCP menjadi penalti retransmisi dengan backoff.", "CAIDA-dataset/results/traces_parsed.csv → kuantil → emulasi jaringan"),
-        ("05", "Pilih protokol", "Setiap node mengamati ACK dalam sliding window maksimum 10 pesan untuk memperbarui estimasi RTT dan loss. Kategori normal selalu memakai CoAP CON. Untuk warning/critical, tiga masukan—RTT, loss, PM2.5 24 jam—difuzzifikasi melalui 27 aturan. Skor kebutuhan reliabilitas >50 memilih MQTT QoS 1; skor ≤50 memilih CoAP CON.", "fuzzy_engine/decision_engine.py · simulation/adaptive_scheme.py"),
+        ("05", "Pilih protokol", "Setiap node mengamati ACK dalam sliding window maksimum 10 pesan untuk memperbarui estimasi RTT dan loss. Semua kategori—Normal, Warning, dan Critical—diproses oleh Fuzzy Decision Engine menggunakan tiga masukan: RTT, loss/failure estimator, dan PM2.5 24 jam. Skor kebutuhan reliabilitas >50 memilih MQTT QoS 1; skor ≤50 memilih CoAP CON.", "fuzzy_engine/decision_engine.py · simulation/adaptive_scheme.py"),
         ("06", "Kirim dan ukur", "MQTT melewati broker Mosquitto; CoAP dikirim ke resource collector. Collector mencatat penerimaan pertama per ID pesan. Hasil per pesan menyimpan kategori, protokol, skor, ACK, keberhasilan, latensi, dan ukuran payload; ringkasan run mencatat byte TCP/UDP, byte total dan durasi.", "results*/comparative/{messages,runs}.csv"),
     ]
     for num, title, desc, detail in stages:

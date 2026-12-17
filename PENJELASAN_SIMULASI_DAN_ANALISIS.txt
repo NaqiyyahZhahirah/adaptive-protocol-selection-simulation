@@ -1,0 +1,651 @@
+PENJELASAN LENGKAP SIMULASI ADAPTIVE PROTOCOL SELECTION
+VERSI HASIL PERBAIKAN MINIMAL - DARI INPUT SAMPAI ANALISIS
+
+============================================================
+1. RINGKASAN SISTEM
+============================================================
+
+Repository ini mensimulasikan pemilihan antara MQTT dan CoAP untuk 600 laporan kualitas udara. Ada lima node:
+
+- Bogor Selatan
+- Jakarta Central
+- Wedomartani
+- Tabanan
+- Padang2 Uluwatu
+
+Arsitektur logis:
+
+OpenAQ atau dataset PM2.5 lokal
+  -> pembentukan sampel dan kategori PM2.5
+  -> lima node pengirim
+  -> Network Injector (delay dan loss emulasi)
+  -> MQTT melalui Mosquitto dan/atau CoAP
+  -> Collector
+  -> CSV messages.csv dan runs.csv
+  -> skema adaptif juga menghasilkan diagnostics_v4.csv
+  -> notebook analisis menghasilkan tabel CSV/Markdown dan gambar PNG
+
+Program utama simulasi adalah python -m simulation.run_experiment. Sebelum dijalankan, broker Mosquitto harus aktif pada port yang dikonfigurasi. Parameter utama ada di simulation/config.py.
+
+Catatan struktur:
+- C.ROOT dihitung dari lokasi config.py, yaitu root repository.
+- C.PAYLOAD_CSV menunjuk OpenAQ-dataset/data/pm25_payload.csv.
+- C.RESULTS_DIR pada config saat ini adalah root/results.
+- run_experiment membentuk subfolder berdasarkan mode: results/<characterization atau comparative atau smoke>.
+- Dataset final analisis berada di results_full/characterization dan results_no_override/comparative. Untuk menghasilkan langsung ke lokasi itu, penggunaan konfigurasi atau override runtime perlu diselaraskan; menjalankan config default dapat menulis ke root/results, bukan otomatis ke kedua folder final tersebut.
+
+============================================================
+2. PERSIAPAN DATA PM2.5
+============================================================
+
+fetch_pm25_openaq.py mengakses/menyiapkan data OpenAQ dengan API key dari environment OPENAQ_API_KEY. Data yang dipakai simulasi adalah:
+
+OpenAQ-dataset/data/pm25_payload.csv
+
+node_simulator.load_points():
+- Membaca CSV.
+- Mengubah timestamp menjadi datetime UTC.
+- Mengurutkan data per lokasi.
+- Menghitung rata-rata bergulir 24 jam PM2.5.
+- Menyimpan pm25 per jam dan pm25_24h.
+
+Persyaratan rolling window adalah MIN_PERIODS = 18. Karena node dan rentang data dapat berbeda, baris yang belum cukup periode rata-rata bergulir dibuang oleh dropna().
+
+Klasifikasi kritikalitas operasional dalam simulasi:
+- Normal bila rata-rata bergulir 24 jam <= 15.0.
+- Warning bila >15.0 dan <=37.5.
+- Critical bila >37.5.
+
+Nilai 15.0 dan 37.5 berasal dari parameter WHO_AQG dan WHO_IT3 dalam kode. Istilah ini perlu dibedakan dari klaim klasifikasi WHO formal: notebook menyebut kategori sebagai kategori kritikalitas operasional berbasis rata-rata bergulir 24 jam, bukan klasifikasi WHO.
+
+DATA_SEED = 0 mengontrol pengambilan sampel data. Itu penting: DATA_SEED tidak mengacak data jaringan. Dengan seed tetap ini, sampel 600 pesan sama untuk setiap seed jaringan.
+
+ALLOCATION mengatur pembagian 600 pesan:
+- Bogor Selatan: 40 Normal, 40 Warning, 40 Critical.
+- Jakarta Central: 80 Normal, 40 Warning, 0 Critical.
+- Wedomartani: 0 Normal, 40 Warning, 80 Critical.
+- Tabanan: 0 Normal, 40 Warning, 80 Critical.
+- Padang2 Uluwatu: 80 Normal, 40 Warning, 0 Critical.
+
+Total per node 120 dan total per kategori:
+- Normal 200
+- Warning 200
+- Critical 200
+
+Untuk setiap node dan kategori, build_messages mengambil sampel acak dari pool kategori dengan random.Random(DATA_SEED), menggabungkan hasilnya, lalu mengurutkannya secara kronologis. Payload JSON berisi id node, timestamp, PM2.5, dan id pesan.
+
+Jika node berubah atau allocation tidak menghasilkan total 600/200 per kategori, build_messages harus divalidasi. Send interval adalah 0.1 detik per node. Satu pengirim bekerja per node, sehingga pengiriman antar-node dapat berjalan bersamaan.
+
+============================================================
+3. SEED: APA YANG BERVARIASI DAN APA YANG TETAP
+============================================================
+
+SEEDS = [1, 2, 3, 4, 5].
+
+Seed 1-5 dipakai untuk:
+- deterministik random Network Injector;
+- random loss dan delay per injector/node;
+- schedule kondisi dynamic.
+
+DATA_SEED = 0 mengunci urutan dan identitas 600 pesan yang dipakai semua seed jaringan. Jadi variasi antar-seed bukan variasi sampel data. Semua run memakai 600 pesan yang sama. Tidak boleh menghitung variasi seed seolah-olah ada 5 sampel data independen.
+
+Setiap injector dibuat dengan random.Random(f"{seed}-{node_id}") untuk loss/delay. Schedule dynamic memakai random.Random(f"sched-{seed}") dan dapat memilih kondisi tiap blok.
+
+============================================================
+4. KONDISI JARINGAN DAN NETWORK INJECTOR
+============================================================
+
+Ada tiga tingkat:
+- Delay low: 0.0-58.4 ms RTT
+- Delay medium: 58.4-218.6 ms RTT
+- Delay high: 218.6-358.8 ms RTT
+
+Ada tiga tingkat loss:
+- Low: 0.0-5.0%
+- Medium: 5.0-15.0%
+- High: 15.0-30.0%
+
+Nama kondisi statis adalah d{delay}_l{loss}, misalnya dlow_llow atau dhigh_lhigh.
+
+Untuk loss, komentar dan implementasi menyatakan loss berlaku per arah. Untuk UDP/CoAP:
+- datagram outbound maupun kembali dapat dibuang;
+- delay satu arah dihitung dari rentang RTT dibagi 2000 (setengah RTT dikonversi ke detik);
+- byte UDP dicatat sebagai panjang data + header IP/UDP 28 byte.
+
+Untuk TCP/MQTT:
+- urutan paket tetap dijaga;
+- loss bukan benar-benar membuang koneksi TCP; loss emulasi menghasilkan penalti retransmisi/delay;
+- jika paket loss berdasarkan percobaan acak, kode menambah RTO awal 1 detik dengan backoff 1, 2, 4, ... sampai maksimal 5 percobaan;
+- byte TCP dicatat sebagai panjang data + header IP/TCP 40 byte dikalikan 1 + jumlah percobaan penalti.
+
+Skenario dynamic membentuk blok kondisi dan mengubah kondisi injector. DYNAMIC_BLOCK = 60 berarti kondisi berubah tiap 60 pesan global. Kondisi dipilih seed-aware dari schedule dynamic.
+
+Penting: injection loss bukan packet loss jaringan yang benar-benar diukur. Ia adalah loss sintetis per arah yang mengendalikan perilaku proxy.
+
+============================================================
+5. MQTT DAN COAP
+============================================================
+
+MQTT
+- Publisher dibuat satu per node.
+- Client memakai MQTT 3.1.1.
+- QoS dipilih sesuai skenario.
+- QoS 0 tidak menunggu ACK.
+- QoS 1 dan 2 menunggu publish completion/ACK sesuai implementasi Paho dan perilaku broker.
+- QoS 2 di karakterisasi memiliki QoS 2; dalam adaptive, engine memetakan keputusan ke MQTT QoS 1 saja menurut map_to_protocol.
+- MQTT ACK wait maksimum adalah 60 detik.
+
+CoAP
+- CoAP NON memakai type NON dan timeout 5 detik.
+- CoAP CON memakai type CON dan timeout 120 detik.
+- CoAP CON memakai konteks/pool dan CoAP retransmission perilaku aiocoap.
+- DRAIN_TIMEOUT = 130 detik dan comment menyebut CON dapat hampir 93 detik sebelum menyerah.
+
+Collector:
+- menerima MQTT dan CoAP;
+- mencatat waktu terima pertama untuk msg_id;
+- duplikat diabaikan.
+
+PDR di analisis dihitung dari collector.success, bukan dari ACK protokol. success = 1 bila collector menerima pesan dan timestamp pengiriman tersedia.
+
+acked adalah ACK protokol dan dapat berbeda dari success. Sebuah pesan dapat memiliki status ACK tertentu namun belum tercatat di collector, atau sebaliknya harus dibaca sesuai record masing-masing. Collector menerima dari MQTT dan CoAP payload yang sama.
+
+Latensi dihitung dari waktu pengiriman sender sampai waktu terima pertama collector, hanya untuk pesan diterima. Latensi tidak mencakup waktu tunggu context CoAP yang terjadi sebelum pengiriman? Di implementasi sender t_send dicatat setelah context acquired untuk CoAP; analisis membatasi bahwa latensi tidak mencakup waktu tunggu context CoAP. Jadi latensi dari record bukan seluruh end-to-end waktu sejak pesan dibuat/antrean context.
+
+============================================================
+6. SKEMA EKSPERIMEN CHAR
+============================================================
+
+CHAR_SCENARIOS:
+- mqtt_qos0
+- mqtt_qos1
+- mqtt_qos2
+- coap_non
+- coap_con
+
+Ada 5 konfigurasi × 9 kondisi statis × 5 seed = 225 run.
+
+Jika satu run 600 pesan:
+- 225 × 600 = 135.000 baris messages.
+
+Char tidak memakai adaptive. Ini karakterisasi konfigurasi MQTT/CoAP tetap.
+
+Data hasil final berada di results_full/characterization:
+- runs.csv
+- messages.csv
+
+MQTT QoS 1 dan CoAP CON yang muncul di char dan comp memakai parameter protokol yang sama. Namun run_id dan client_id dapat berbeda mode, serta char dan comp berada dalam mode dan cakupan kondisi yang berbeda. Untuk pembandingan berpasangan pada kondisi statis, seed, dan data yang sama, baseline 3 skenario comp dirancang dapat dipasangkan dengan char pada MQTT QoS1/CoAP CON, tetapi itu bukan satu proses broker yang sama persis.
+
+============================================================
+7. SKEMA EKSPERIMEN COMP
+============================================================
+
+COMP_SCENARIOS:
+- mqtt_qos1
+- coap_con
+- adaptive
+
+Ada 3 skenario × (9 statis + dynamic) × 5 seed = 150 run.
+
+Jika satu run 600 pesan:
+- 150 × 600 = 90.000 baris messages.
+
+Hasil utama ada di results_no_override/comparative:
+- runs.csv
+- messages.csv
+- diagnostics_v4.csv
+
+diagnostics_v4.csv hanya untuk skenario adaptive. Untuk skenario baseline, program tidak menulis diagnostics_v4.
+
+============================================================
+8. SKEMA ADAPTIF
+============================================================
+
+AdaptiveController menggunakan Sliding Window 10 hasil ACK/timeout.
+
+Estimasi RTT:
+- berasal dari observer ACK dan disebut estimasi RTT berbasis ACK;
+- bukan pengukuran packet RTT jaringan langsung.
+
+Estimasi loss:
+- berbasis kegagalan percobaan pertama;
+- disebut loss ekuivalen per arah atau estimasi loss berbasis kegagalan percobaan pertama;
+- bukan packet loss jaringan yang terukur.
+
+Aturan percobaan pertama:
+- MQTT dinilai gagal pada percobaan pertama jika ACK lebih lambat dari 1 detik.
+- CoAP dinilai gagal pada percobaan pertama jika ACK lebih lambat dari 2 detik.
+
+Window default 10. Pada cold start/window kosong, adaptive memakai nilai awal:
+- estimator RTT fallback 20 ms jika loss belum ada, atau 358.8 ms dari batas RTT high jika loss ada;
+- loss estimator fallback/kondisi awal tergantung implementasi AdaptiveController.
+
+Keputusan seluruh kategori:
+- Tidak ada override kategori normal/warning/critical.
+- semua kategori diputuskan engine.
+- reliabilitas fuzzy dihitung dari RTT estimasi, loss estimasi, dan pm25_24h.
+- score <=50 dipetakan ke CoAP CON.
+- score >50 dipetakan ke MQTT QoS 1.
+
+Pemetaannya dibatasi: fuzzy engine dapat menghasilkan skor, tetapi map_to_protocol hanya memiliki dua hasil, CoAP CON atau MQTT QoS1. Tidak ada pemilihan MQTT QoS0/QoS2 dalam adaptive menurut map_to_protocol saat ini.
+
+============================================================
+9. FUZZY DECISION ENGINE
+============================================================
+
+Ada tiga antecedent:
+- RTT ms
+- packet loss persen
+- PM2.5 24 jam
+
+Ada consequent reliability_need 0-100.
+
+RTT domain sampai 358.8. Loss domain sampai 30. PM2.5 sampai V_MAKS = 62.71291666666673.
+
+Membership yang digunakan adalah triangular untuk kategori low/medium/high dan normal/warning/critical. Ada 27 aturan = 3 kategori PM25 × 3 loss × 3 RTT.
+
+Tabel aturan menggabungkan kategori PM25, loss, dan RTT ke output low/medium/high. Contoh critical pada semua loss/RTT selain kondisi paling rendah menghasilkan reliabilitas medium/high sesuai tabel RULE_TABLE.
+
+Inference memakai Mamdani dan defuzzification centroid. Implementasi NumPy dibuat untuk setara dengan scikit-fuzzy; compute_reliability melakukan clipping input ke domain dan menghitung centroid output.
+
+Threshold pemetaan:
+- round(score,1) >50 -> MQTT QoS1
+- <=50 -> CoAP CON
+
+============================================================
+10. OUTPUT RUN
+============================================================
+
+runs.csv dicatat per run:
+- run_id
+- scenario
+- condition
+- seed
+- n_sent
+- n_recv
+- payload_bytes_total
+- wire_tcp
+- wire_udp
+- wire_total
+- duration_s
+
+messages.csv dicatat per pesan:
+- run_id
+- scenario
+- condition
+- seed
+- node
+- msg_id
+- seq
+- category
+- pm25_hourly
+- pm25_24h
+- protocol
+- score
+- acked
+- success
+- t_send
+- latency_ms
+- payload_bytes
+
+diagnostics_v4.csv menambah informasi adaptive:
+- estimator RTT/loss
+- window size
+- ACK/timeout/failure count
+- first attempt timeout
+- final delivery/final ACK
+
+Perlu dicatat: wire byte berasal dari pencatatan Network Injector, bukan packet capture. UDP dihitung sebagai data + header IP/UDP. TCP dihitung dengan penalti emulasi + header IP/TCP. Oleh karena itu urutan relatif antarprotokol boleh dibaca, bukan angka overhead protokol teoretis.
+
+overhead komunikasi terhitung dalam notebook berasal dari wire_total dan payload/rumus notebook. Byte jaringan terhitung per pesan diterima menggunakan wire_total dibagi jumlah pesan diterima.
+
+============================================================
+11. VALIDASI DATA NOTEBOOK
+============================================================
+
+Notebook memvalidasi:
+- jumlah run unik;
+- seed;
+- kondisi;
+- skenario;
+- jumlah baris messages;
+- pesan per run =600;
+- kategori per run =200;
+- run_id duplikat;
+- kombinasi yang hilang;
+- kesesuaian dengan harapan.
+
+Hasil validasi dataset:
+- Karakterisasi: 225 run unik, 5 seed, 9 kondisi, 5 skenario, 135.000 baris messages, tidak ada duplikat, kombinasi hilang nol, n_sent tidak cocok nol.
+- Komparatif: 150 run unik, 5 seed, 10 kondisi, 3 skenario, 90.000 baris messages, tidak ada duplikat, kombinasi hilang nol, n_sent tidak cocok nol.
+
+Notebook tidak menemukan peringatan DATA BELUM LENGKAP dan tidak memiliki error output sel dalam eksekusi final.
+
+============================================================
+12. UNIT ANALISIS DAN PEMENCEGAHAN PSEUDOREPLICATION
+============================================================
+
+Unit utama run:
+- setiap run dianggap satu observasi untuk ringkasan run;
+- 600 baris dalam satu run tidak dianggap 600 replica independen;
+- antar-seed diringkas rata-rata ± SD sampel ddof=1;
+- n=5 sehingga CI 95% adalah informasi tambahan berdasarkan distribusi-t df=4, bukan bukti signifikansi kuat.
+
+Per run dihitung:
+- PDR = success/n_sent ×100;
+- rasio ACK = acked/n_sent ×100;
+- latensi median, mean, dan P95 dari pesan diterima;
+- jumlah diterima;
+- overhead komunikasi terhitung;
+- byte jaringan terhitung per pesan diterima.
+
+Median/P95 per run dihitung lebih dulu, baru dirata-rata antar-seed. P95 gabungan seluruh pesan bukan P95 gabungan lintas run.
+
+Untuk perbandingan adaptive vs baseline, per (condition,seed) dihitung:
+
+Δ = 100 × (adaptive-baseline)/baseline
+
+Kemudian dilaporkan rata-rata ± SD dan n/5 seed searah. PDR positif berarti adaptive lebih tinggi. Untuk latensi dan overhead, negatif adalah perubahan menuju nilai lebih rendah.
+
+Keputusan protokol per kategori dihitung per run lalu dirata-rata antar-seed.
+
+Analisis per-pesan hanya dipakai untuk ECDF/histogram/boxplot deskriptif dan diberi label unit pesan, digabung seluruh seed, deskriptif saja.
+
+Ringkasan lintas kondisi memakai run sebagai unit, tetapi SD lintas kondisi dapat memuat variasi antar-kondisi. Tabel per kondisi tetap utama.
+
+============================================================
+13. BAGIAN RM1: KARAKTERISASI MQTT DAN COAP
+============================================================
+
+RM1 menilai pengaruh 9 variasi kondisi jaringan terhadap MQTT/CoAP.
+
+R1.1 PDR dan rasio ACK:
+- tabel dan diagram batang 5 konfigurasi ×9 kondisi.
+- PDR dihitung collector.
+- acked dapat berbeda dari success.
+
+R1.2 Latensi:
+- median adalah metrik utama karena distribusi condong ke kanan;
+- mean dan P95 tetap dilaporkan bersama.
+- Latensi hanya dihitung untuk pesan diterima.
+
+R1.3 Overhead:
+- overhead komunikasi terhitung dan byte jaringan terhitung per pesan diterima.
+- byte berasal injector, bukan packet capture.
+
+R1.4 Efek delay vs loss:
+- membandingkan sel low→high untuk loss pada konfigurasi yang sama dan membahas median/P95.
+
+R1.5:
+- agregat 9 kondisi statis, n=9×5 run per konfigurasi.
+- SD agregat memuat variasi antar-kondisi.
+
+R1.6:
+- peringkat tertinggi/terendah dibaca dari tabel, bukan uji statistik.
+- tabel ringkasan tersedia: pada data yang tersedia, PDR maksimum 100.0% untuk MQTT QoS0/QoS1/QoS2.
+- median, mean, dan P95 latensi terendah pada tabel ringkasan ditunjukkan untuk CoAP NON: 78.69 ms median, 79.8714 ms mean, 111.1752 ms P95.
+- overhead terendah pada tabel ringkasan ditunjukkan CoAP NON 50.1599%.
+
+Angka ringkasan ini perlu dibaca bersama sebaran kondisi dan distribusi seed. PDR 100% pada semua MQTT di ringkasan agregat tidak otomatis berarti lebih unggul pada setiap kondisi atau karena ACK 100%.
+
+============================================================
+14. BAGIAN RM2: PERILAKU ADAPTIF
+============================================================
+
+R2.1:
+- persentase keputusan CoAP CON/MQTT QoS1 per kategori dan kondisi.
+- unit run kemudian dirata-rata antar-seed.
+
+Dari tabel keputusan dhigh_lhigh:
+- Normal MQTT 56.8%, CoAP CON 43.2%;
+- Warning MQTT 70.5%, CoAP CON 29.5%;
+- Critical MQTT 99.0%, CoAP CON 1.0%.
+
+Di dhigh_llow:
+- Normal MQTT 6.4%, CoAP 93.6%;
+- Warning MQTT 31.1%, CoAP 68.9%;
+- Critical MQTT 99.0%, CoAP 1.0%.
+
+Critical cenderung sangat kuat menuju MQTT pada kondisi loss/delay tinggi dalam tabel, tetapi ini adalah hasil keputusan fuzzification+skor, bukan bukti sebab mekanistik.
+
+R2.2:
+- persentase seluruh pesan per kondisi;
+- Warning vs Critical pada kondisi yang sama.
+
+Notebook ringkasan menyebut pada eksperimen ini pilihan MQTT antar-kondisi:
+- Warning berkisar sekitar 1.3% pada dlow_llow sampai 70.5% pada dhigh_lhigh;
+- Critical sekitar 17.7% pada dlow_llow sampai 99.0% pada dhigh_lhigh.
+
+Angka harus dicek terhadap tabel R2.1/R2.2 yang lengkap karena angka ringkasan dapat memakai perhitungan persentase seluruh pesan atau subset kategori.
+
+R2.3:
+- median estimator per run, kemudian antar-seed;
+- clipping dan keluar dari rentang injeksi.
+
+Estimator bukan packet loss jaringan. Dalam tabel ada run dhigh_lhigh dengan median RTT sekitar 313.9 ms dan median loss 100.0%, jauh di atas domain loss injeksi 15-30 atau batas loss 30. Ini menunjukkan estimasi berbasis kegagalan percobaan pertama dapat membesar akibat retransmission/timeout dan bukan valid sebagai packet loss jaringan.
+
+Pada beberapa kondisi rendah, loss estimator median nol walau injeksi loss 0-5 atau 5-15. Pada kondisi lain estimator dapat melampaui rentang, menjadikan clipping 30 relevan.
+
+R2.4 cold start:
+- keputusan pada window kosong;
+- keputusan pada 10 pesan pertama per node jika tersedia diagnostics.
+- Data diagnostics menentukan apakah insiden cold start dapat dibaca. Itu bukan penggantian pengujian cold start terkontrol.
+
+R2.5:
+- pada kondisi >90% Critical dipilih MQTT, bandingkan PDR CoAP CON statis pada kondisi sama;
+- tujuannya menilai apakah pengalihan MQTT terlihat memberi keuntungan reliabilitas.
+
+R2.6:
+- threshold 40/60 dilewati bila folder tidak ada.
+- notebook menyebut tidak ditemukan folder threshold 40/60.
+
+R2.7:
+- ringkasan perilaku adaptive mengikuti kondisi/kategori;
+- keterbatasan estimator dan cold start.
+
+============================================================
+15. BAGIAN RM3: ADAPTIF VS BASELINE
+============================================================
+
+RM3 membandingkan adaptive, mqtt_qos1, coap_con pada 10 kondisi.
+
+R3.1:
+- PDR, jumlah tidak diterima, rasio ACK.
+- PDR collector terpisah dari acked.
+
+Dari tabel komparatif contoh dynamic:
+- adaptive PDR rata-rata 100.0%;
+- CoAP CON PDR rata-rata 99.9667%;
+- MQTT QoS1 PDR rata-rata 100.0%.
+
+RM3 tabel perlu dibaca per kondisi karena beberapa mean PDR pada tabel run mendekati 100 semua.
+
+R3.2:
+- median, mean, P95 adaptive/baseline.
+
+Satu tabel kondisional menunjukkan adaptive dapat punya mean/P95 tinggi pada seed tertentu. Median MQTT QoS1 misalnya pada tabel agregat example dhigh_lhigh dapat sangat tinggi (numerik harus dibaca per tabel kondisi).
+
+R3.3:
+- overhead komunikasi terhitung 3 skenario.
+
+R3.4:
+- Δ berpasangan per condition/seed untuk PDR, median, P95, overhead.
+- ringkasan n/5 searah.
+
+R3.5:
+- median latensi per kategori;
+- gabungan kondisi;
+- dibedakan dhigh_lhigh.
+
+R3.6:
+- loss rendah;
+- adaptive vs kedua baseline untuk median/P95;
+- tandai apakah adaptive masih lebih lambat.
+
+R3.7:
+- kondisi dynamic;
+- tabel khusus dan boxplot seed untuk median/P95;
+- sebaran antar-seed, bukan hanya rata-rata ±SD.
+
+R3.8 tradeoff ringkasan tabel:
+
+Terhadap MQTT QoS1:
+- PDR: 0 kondisi adaptive lebih baik, 10 setara, 0 lebih buruk.
+- median latensi: 10 kondisi adaptive lebih baik, 0 setara/lebih buruk.
+- P95: 8 lebih baik, 2 lebih buruk.
+- overhead: 7 lebih baik, 3 lebih buruk.
+
+Terhadap CoAP CON:
+- PDR: 5 lebih baik, 5 setara, 0 lebih buruk.
+- median latensi: 2 lebih baik, 8 lebih buruk.
+- P95: 2 lebih baik, 8 lebih buruk.
+- overhead: 3 lebih baik, 7 lebih buruk.
+
+Interpretasi yang aman:
+- Adaptive tidak PDR lebih baik pada semua kondisi terhadap MQTT; banyak setara.
+- Adaptive cenderung lebih baik median daripada MQTT pada tabel arah.
+- Adaptive cenderung lebih lambat daripada CoAP CON pada tabel arah.
+- Adaptive merupakan kompromi/seleksi: dapat mengurangi overhead atau latency relatif MQTT pada beberapa kondisi tetapi tidak menjadi unggul menyeluruh terhadap CoAP CON.
+- Ini deskriptif; tidak boleh menyebut signifikan.
+
+============================================================
+16. VALIDITAS DAN BATASAN
+============================================================
+
+1. DATA_SEED tetap. Variasi antar-seed tidak mengandung variasi data. Ini mengurangi independensi.
+
+2. Hanya satu set 600 pesan dibangun dan digunakan semua run. Estimasi uncertainty antar-run adalah uncertainty konfigurasi jaringan/eksekusi, bukan uncertainty sampling data.
+
+3. Run char dan comp memakai data dan urutan kondisi yang sama untuk kondisi dan seed yang sesuai, sehingga pairing seed valid untuk pembandingan berpasangan.
+
+4. Estimator loss adalah loss kegagalan percobaan pertama dan bukan packet loss jaringan. Estimator dapat melampaui rentang injeksi dan clipping.
+
+5. RTT domain fuzzy adalah 0-358.8. Nilai estimator dapat diklip ke domain atau melampaui rentang injeksi, tergantung pengukuran.
+
+6. Latensi hanya pesan diterima. Pesan loss tidak memiliki latensi; P95 tidak membobot pesan tidak diterima.
+
+7. Latensi tidak mencakup waktu tunggu context CoAP.
+
+8. ACK dan success berbeda.
+
+9. Wire byte adalah modeled communication overhead dari injector, bukan packet capture atau overhead teoritis.
+
+10. Synthetic loss:
+- low sesuai pengukuran CAIDA menurut revisi dosen;
+- medium/high adalah synthetic test scenarios.
+
+11. Kategori PM25 adalah operational criticality, bukan WHO classification formal.
+
+12. n=5 antar-seed; CI 95% df=4 tambahan, bukan bukti inferensial kuat.
+
+13. Run dengan durasi mendekati batas drain perlu diperiksa.
+- duration_s maksimum tiap skenario digunakan untuk deteksi.
+- MQTT n_recv<n_sent juga didaftar.
+
+14. queue_wait_ms dan resource_monitor:
+- dipakai jika kolom ada;
+- notebook melewati tanpa error jika tidak ada.
+
+============================================================
+17. ARTI SETIAP ISTILAH
+============================================================
+
+- PDR: rasio pesan diterima collector terhadap n_sent.
+- Ack protocol rasio: rasio acked terhadap n_sent.
+- Latency median: median latency per run, dari pesan diterima.
+- Latency mean: rata-rata latency per run, dari pesan diterima.
+- P95 latency: persentil 95 per run, dihitung sebelum rata-rata antar-seed.
+- Overhead komunikasi terhitung: byte modeled injector, bukan overhead teoretis.
+- Byte jaringan terhitung per pesan diterima: wire_total/n_recv.
+- Estimasi RTT berbasis ACK: RTT dari ACK yang diamati.
+- Estimasi loss: failure estimator berbasis kegagalan percobaan pertama.
+- Loss ekuivalen per arah: framing estimator agar tidak dianggap packet loss jaringan terukur.
+- Relative change Δ: perubahan persentase adaptive terhadap baseline pada pasangan seed.
+- n/5 seed searah: berapa dari 5 pasangan seed mempunyai arah perubahan yang sama.
+- Dynamic: kondisi berganti-ganti.
+- Unit run: satu eksperimen skenario/kondisi/seed.
+- Unit pesan: semua baris pesan gabungan seed, hanya deskriptif.
+
+============================================================
+18. CARA MENJALANKAN DAN PATH
+============================================================
+
+Dari root:
+
+python -m pip install -r requirements.txt
+copy .env.example .env
+
+Isi OPENAQ_API_KEY jika perlu dan MOSQUITTO_PATH pada Windows bila Mosquitto tidak ditemukan PATH.
+
+Pastikan Mosquitto aktif, misalnya:
+
+mosquitto -c simulation/broker-config/mosquitto.conf
+
+Simulasi:
+
+python -m simulation.run_experiment smoke
+python -m simulation.run_experiment char
+python -m simulation.run_experiment comp
+
+Karena C.RESULTS_DIR default adalah root/results dan run_experiment membuat subfolder berdasarkan mode, output default tidak otomatis masuk results_full atau results_no_override. Untuk alur final yang menggunakan folder tersebut, perlu override C.RESULTS_DIR saat menjalankan atau mengubah pemetaan output run_experiment agar char menuju results_full dan comp menuju results_no_override.
+
+Analisis:
+
+jupyter notebook analisis_hasil/analisis_hasil.ipynb
+
+Notebook mengekspor tabel ke analisis_hasil/tabel dan gambar ke analisis_hasil/gambar.
+
+============================================================
+19. TEMUAN YANG AMAN DINYATAKAN
+============================================================
+
+Berikut framing aman berdasarkan output notebook:
+
+- Data char dan comp lengkap.
+- Char dan comp tidak boleh ditafsirkan sebagai 225/150 sampel data independen karena seed hanya mengubah jaringan dan DATA_SEED tetap.
+- Adaptive memilih Critical sangat tinggi ke MQTT pada beberapa kondisi jaringan berat.
+- Estimator dapat melampaui batas/rentang dan clipping perlu dicatat sebagai keterbatasan.
+- RM3 menunjukkan adaptive sebagai trade-off.
+- Terhadap MQTT QoS1 pada tabel ringkasan: median lebih baik di semua 10 kondisi arah yang dihitung, P95 lebih baik di 8 dari 10, overhead lebih baik di 7 dari 10, sedangkan PDR setara di semua 10.
+- Terhadap CoAP CON pada tabel ringkasan: PDR lebih baik di 5 dan setara di 5; median/P95 lebih buruk di sebagian besar kondisi (8 dari 10).
+- Kesimpulan menyeluruh "adaptive selalu terbaik" tidak didukung.
+
+============================================================
+20. PEMETAAN KE BAB
+============================================================
+
+Bagian III:
+- desain data OpenAQ dan rolling window;
+- node/alokasi;
+- kondisi jaringan;
+- injector;
+- MQTT/CoAP;
+- fuzzy engine;
+- estimator Sliding Window;
+- rancangan char/comp;
+- seed dan pseudo-replication.
+
+Bagian IV:
+- tabel/gambar validasi data;
+- karakterisasi RM1;
+- perilaku adaptif RM2;
+- perbandingan RM3;
+- validity;
+- pembatasan interpretasi.
+
+Notebook memiliki pemetaan artefak ke nomor tabel/gambar usulan Bab IV.
+
+============================================================
+21. HAL YANG TIDAK BOLEH DITEGASKAN TANPA ANALISIS TAMBAHAN
+============================================================
+
+- Tidak menyebut adaptive signifikan atau terbukti unggul.
+- Tidak menyebut estimator loss sebagai packet loss jaringan terukur.
+- Tidak menyebut kondisi medium/high sesuai measurement real; hanya synthetic test.
+- Tidak menyebut kategori WHO formal tanpa validasi klasifikasi.
+- Tidak menyebut PDR protocol ACK sebagai satu metrik.
+- Tidak menyebut P95 gabungan seluruh pesan bila yang dihitung adalah rata-rata P95 per run.
+- Tidak menyebut seed sebagai lima data independent.
+- Tidak menyebut byte modeled sebagai overhead packet capture.
+
+Akhir penjelasan.

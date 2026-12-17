@@ -1,0 +1,3 @@
+dataset,run_ditemukan,run_unik,run_duplikat,run_diharapkan,baris_messages,messages_diharapkan,duplikat_run_msg,run_bukan_600_pesan,run_bukan_200_per_kategori,seed,kolom_run_hilang,kolom_messages_hilang,missing_messages_total
+Karakterisasi,225,225,0,225,135000,135000,0,0,0,"[1, 2, 3, 4, 5]",-,-,138128
+Komparatif,150,150,0,150,90000,90000,0,0,0,"[1, 2, 3, 4, 5]",-,-,60010
