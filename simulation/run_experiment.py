@@ -7,7 +7,6 @@ import socket
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -25,10 +24,6 @@ if sys.platform == "win32":
 CHAR_SCENARIOS = ["mqtt_qos0", "mqtt_qos1", "mqtt_qos2", "coap_non", "coap_con"]
 COMP_SCENARIOS = ["mqtt_qos1", "coap_con", "adaptive"]
 STATIC = [Condition(d, l).name for d in C.LEVELS for l in C.LEVELS]
-DEFAULT_RESULTS_DIR = C.ROOT / "results5"
-DRAIN_POLL_S = 0.1
-DRAIN_SETTLE_S = 0.5
-DRAIN_IDLE_S = 20.0
 MESSAGE_FIELDS = [
     "run_id", "scenario", "condition", "seed", "node", "msg_id", "seq",
     "category", "pm25_hourly", "pm25_24h", "protocol", "score", "acked",
@@ -80,23 +75,13 @@ def make_sender(scenario, i, mq, co, ctl):
     return ctl[i].send
 
 
-async def _wait_for_drain(collector, injectors, n_msgs, deadline):
-    """Tunggu pesan selesai diterima collector (berlaku sama untuk semua skenario,
-    dengan batas waktu deadline dan batas idle)."""
-    await asyncio.sleep(DRAIN_SETTLE_S)
-    last_progress = time.perf_counter()
-    prev_state = (len(collector.recv), sum(i.bytes["tcp"] + i.bytes["udp"] for i in injectors))
+async def _wait_for_collector(collector, n_msgs, deadline):
+    """Tunggu collector menerima semua pesan sampai batas waktu."""
     while len(collector.recv) < n_msgs:
         now = time.perf_counter()
         if now >= deadline:
             break
-        cur_state = (len(collector.recv), sum(i.bytes["tcp"] + i.bytes["udp"] for i in injectors))
-        if cur_state != prev_state:
-            prev_state = cur_state
-            last_progress = now
-        elif (now - last_progress) >= DRAIN_IDLE_S:
-            break
-        await asyncio.sleep(min(DRAIN_POLL_S, max(0.0, deadline - now)))
+        await asyncio.sleep(min(0.1, deadline - now))
 
 
 async def run_one(scenario, cond_name, seed, messages, run_id):
@@ -161,7 +146,7 @@ async def run_one(scenario, cond_name, seed, messages, run_id):
         ]
         if failures:
             raise failures[0]
-        await _wait_for_drain(collector, injectors, n_msgs, drain_deadline)
+        await _wait_for_collector(collector, n_msgs, drain_deadline)
         duration = time.perf_counter() - t0
 
         rows, n_recv, payload_total = [], 0, 0
@@ -252,10 +237,10 @@ def build_plan(mode, seeds):
     return [(sc, cd, sd) for sd in seeds for cd in conds for sc in scenarios]
 
 
-async def run_batch(mode, seeds, out_root=DEFAULT_RESULTS_DIR):
+async def run_batch(mode, seeds):
     messages = build_messages(limit=12 if mode == "smoke" else None)
-    out = Path(out_root) / {"smoke": "smoke", "char": "characterization",
-                            "comp": "comparative"}[mode]
+    out = C.RESULTS_DIR / {"smoke": "smoke", "char": "characterization",
+                           "comp": "comparative"}[mode]
     finished = done_runs(out / "runs.csv")
     plan = build_plan(mode, seeds)
     for k, (sc, cd, sd) in enumerate(plan, 1):
@@ -292,7 +277,6 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["smoke", "char", "comp"])
     ap.add_argument("--seeds", type=int, nargs="*", default=C.SEEDS)
-    ap.add_argument("--out-dir", type=Path, default=DEFAULT_RESULTS_DIR)
     args = ap.parse_args()
     broker = None
     if not broker_alive() and os.getenv("MOSQUITTO_PATH"):
@@ -301,7 +285,7 @@ def main():
     if not broker_alive():
         sys.exit(f"Broker tidak aktif di port {C.BROKER_PORT}. Jalankan Mosquitto dulu.")
     try:
-        asyncio.run(run_batch(args.mode, args.seeds, args.out_dir))
+        asyncio.run(run_batch(args.mode, args.seeds))
     finally:
         if broker:
             broker.terminate()

@@ -1,0 +1,65 @@
+# Run dengan pesan tidak diterima. Unit analisis: run. n = 61 per sel. Statistik: daftar run; jumlah pesan tidak diterima absolut. Satuan: ms, %, pesan, atau byte/pesan sesuai metrik.
+
+| dataset | run_id | Skenario | Variasi kondisi jaringan | seed | n_sent | n_recv | pesan_tidak_diterima | duration_s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Karakterisasi | char-coap_non-dlow_llow-s1 | CoAP NON | Delay rendah × loss rendah [dlow_llow] | 1 | 600 | 588 | 12 | 142.9 |
+| Karakterisasi | char-coap_non-dlow_lmedium-s1 | CoAP NON | Delay rendah × loss sedang [dlow_lmedium] | 1 | 600 | 552 | 48 | 143.1 |
+| Karakterisasi | char-coap_non-dlow_lhigh-s1 | CoAP NON | Delay rendah × loss tinggi [dlow_lhigh] | 1 | 600 | 482 | 118 | 143.1 |
+| Karakterisasi | char-coap_non-dmedium_llow-s1 | CoAP NON | Delay sedang × loss rendah [dmedium_llow] | 1 | 600 | 588 | 12 | 142.5 |
+| Karakterisasi | char-coap_non-dmedium_lmedium-s1 | CoAP NON | Delay sedang × loss sedang [dmedium_lmedium] | 1 | 600 | 549 | 51 | 142.3 |
+| Karakterisasi | char-coap_non-dmedium_lhigh-s1 | CoAP NON | Delay sedang × loss tinggi [dmedium_lhigh] | 1 | 600 | 483 | 117 | 142.4 |
+| Karakterisasi | char-coap_con-dmedium_lhigh-s1 | CoAP CON | Delay sedang × loss tinggi [dmedium_lhigh] | 1 | 600 | 599 | 1 | 142.2 |
+| Karakterisasi | char-coap_non-dhigh_llow-s1 | CoAP NON | Delay tinggi × loss rendah [dhigh_llow] | 1 | 600 | 590 | 10 | 142.5 |
+| Karakterisasi | char-coap_non-dhigh_lmedium-s1 | CoAP NON | Delay tinggi × loss sedang [dhigh_lmedium] | 1 | 600 | 553 | 47 | 142.4 |
+| Karakterisasi | char-coap_non-dhigh_lhigh-s1 | CoAP NON | Delay tinggi × loss tinggi [dhigh_lhigh] | 1 | 600 | 482 | 118 | 142.6 |
+| Karakterisasi | char-coap_con-dhigh_lhigh-s1 | CoAP CON | Delay tinggi × loss tinggi [dhigh_lhigh] | 1 | 600 | 599 | 1 | 142.3 |
+| Karakterisasi | char-coap_non-dlow_llow-s2 | CoAP NON | Delay rendah × loss rendah [dlow_llow] | 2 | 600 | 595 | 5 | 143.2 |
+| Karakterisasi | char-coap_non-dlow_lmedium-s2 | CoAP NON | Delay rendah × loss sedang [dlow_lmedium] | 2 | 600 | 550 | 50 | 143.1 |
+| Karakterisasi | char-coap_non-dlow_lhigh-s2 | CoAP NON | Delay rendah × loss tinggi [dlow_lhigh] | 2 | 600 | 476 | 124 | 143.0 |
+| Karakterisasi | char-coap_non-dmedium_llow-s2 | CoAP NON | Delay sedang × loss rendah [dmedium_llow] | 2 | 600 | 593 | 7 | 142.1 |
+| Karakterisasi | char-coap_non-dmedium_lmedium-s2 | CoAP NON | Delay sedang × loss sedang [dmedium_lmedium] | 2 | 600 | 548 | 52 | 142.2 |
+| Karakterisasi | char-coap_non-dmedium_lhigh-s2 | CoAP NON | Delay sedang × loss tinggi [dmedium_lhigh] | 2 | 600 | 479 | 121 | 142.5 |
+| Karakterisasi | char-coap_non-dhigh_llow-s2 | CoAP NON | Delay tinggi × loss rendah [dhigh_llow] | 2 | 600 | 596 | 4 | 142.6 |
+| Karakterisasi | char-coap_non-dhigh_lmedium-s2 | CoAP NON | Delay tinggi × loss sedang [dhigh_lmedium] | 2 | 600 | 549 | 51 | 142.5 |
+| Karakterisasi | char-coap_non-dhigh_lhigh-s2 | CoAP NON | Delay tinggi × loss tinggi [dhigh_lhigh] | 2 | 600 | 475 | 125 | 142.9 |
+| Karakterisasi | char-coap_non-dlow_llow-s3 | CoAP NON | Delay rendah × loss rendah [dlow_llow] | 3 | 600 | 591 | 9 | 143.4 |
+| Karakterisasi | char-coap_non-dlow_lmedium-s3 | CoAP NON | Delay rendah × loss sedang [dlow_lmedium] | 3 | 600 | 550 | 50 | 143.1 |
+| Karakterisasi | char-coap_non-dlow_lhigh-s3 | CoAP NON | Delay rendah × loss tinggi [dlow_lhigh] | 3 | 600 | 476 | 124 | 143.2 |
+| Karakterisasi | char-coap_non-dmedium_llow-s3 | CoAP NON | Delay sedang × loss rendah [dmedium_llow] | 3 | 600 | 589 | 11 | 142.2 |
+| Karakterisasi | char-coap_non-dmedium_lmedium-s3 | CoAP NON | Delay sedang × loss sedang [dmedium_lmedium] | 3 | 600 | 545 | 55 | 142.3 |
+| Karakterisasi | char-coap_non-dmedium_lhigh-s3 | CoAP NON | Delay sedang × loss tinggi [dmedium_lhigh] | 3 | 600 | 480 | 120 | 142.4 |
+| Karakterisasi | char-coap_non-dhigh_llow-s3 | CoAP NON | Delay tinggi × loss rendah [dhigh_llow] | 3 | 600 | 589 | 11 | 142.3 |
+| Karakterisasi | char-coap_non-dhigh_lmedium-s3 | CoAP NON | Delay tinggi × loss sedang [dhigh_lmedium] | 3 | 600 | 546 | 54 | 142.4 |
+| Karakterisasi | char-coap_non-dhigh_lhigh-s3 | CoAP NON | Delay tinggi × loss tinggi [dhigh_lhigh] | 3 | 600 | 474 | 126 | 142.5 |
+| Karakterisasi | char-coap_con-dhigh_lhigh-s3 | CoAP CON | Delay tinggi × loss tinggi [dhigh_lhigh] | 3 | 600 | 599 | 1 | 142.5 |
+| Karakterisasi | char-coap_non-dlow_llow-s4 | CoAP NON | Delay rendah × loss rendah [dlow_llow] | 4 | 600 | 582 | 18 | 143.2 |
+| Karakterisasi | char-coap_non-dlow_lmedium-s4 | CoAP NON | Delay rendah × loss sedang [dlow_lmedium] | 4 | 600 | 521 | 79 | 143.0 |
+| Karakterisasi | char-coap_non-dlow_lhigh-s4 | CoAP NON | Delay rendah × loss tinggi [dlow_lhigh] | 4 | 600 | 456 | 144 | 143.0 |
+| Karakterisasi | char-coap_con-dlow_lhigh-s4 | CoAP CON | Delay rendah × loss tinggi [dlow_lhigh] | 4 | 600 | 599 | 1 | 142.5 |
+| Karakterisasi | char-coap_non-dmedium_llow-s4 | CoAP NON | Delay sedang × loss rendah [dmedium_llow] | 4 | 600 | 581 | 19 | 142.3 |
+| Karakterisasi | char-coap_non-dmedium_lmedium-s4 | CoAP NON | Delay sedang × loss sedang [dmedium_lmedium] | 4 | 600 | 521 | 79 | 142.1 |
+| Karakterisasi | char-coap_non-dmedium_lhigh-s4 | CoAP NON | Delay sedang × loss tinggi [dmedium_lhigh] | 4 | 600 | 452 | 148 | 142.2 |
+| Karakterisasi | char-coap_non-dhigh_llow-s4 | CoAP NON | Delay tinggi × loss rendah [dhigh_llow] | 4 | 600 | 584 | 16 | 142.4 |
+| Karakterisasi | char-coap_non-dhigh_lmedium-s4 | CoAP NON | Delay tinggi × loss sedang [dhigh_lmedium] | 4 | 600 | 527 | 73 | 142.3 |
+| Karakterisasi | char-coap_non-dhigh_lhigh-s4 | CoAP NON | Delay tinggi × loss tinggi [dhigh_lhigh] | 4 | 600 | 450 | 150 | 142.2 |
+| Karakterisasi | char-coap_con-dhigh_lhigh-s4 | CoAP CON | Delay tinggi × loss tinggi [dhigh_lhigh] | 4 | 600 | 599 | 1 | 142.4 |
+| Karakterisasi | char-coap_non-dlow_llow-s5 | CoAP NON | Delay rendah × loss rendah [dlow_llow] | 5 | 600 | 579 | 21 | 143.0 |
+| Karakterisasi | char-coap_non-dlow_lmedium-s5 | CoAP NON | Delay rendah × loss sedang [dlow_lmedium] | 5 | 600 | 535 | 65 | 143.0 |
+| Karakterisasi | char-coap_non-dlow_lhigh-s5 | CoAP NON | Delay rendah × loss tinggi [dlow_lhigh] | 5 | 600 | 439 | 161 | 143.0 |
+| Karakterisasi | char-coap_con-dlow_lhigh-s5 | CoAP CON | Delay rendah × loss tinggi [dlow_lhigh] | 5 | 600 | 598 | 2 | 142.4 |
+| Karakterisasi | char-coap_non-dmedium_llow-s5 | CoAP NON | Delay sedang × loss rendah [dmedium_llow] | 5 | 600 | 579 | 21 | 142.3 |
+| Karakterisasi | char-coap_non-dmedium_lmedium-s5 | CoAP NON | Delay sedang × loss sedang [dmedium_lmedium] | 5 | 600 | 535 | 65 | 142.3 |
+| Karakterisasi | char-coap_non-dmedium_lhigh-s5 | CoAP NON | Delay sedang × loss tinggi [dmedium_lhigh] | 5 | 600 | 441 | 159 | 142.5 |
+| Karakterisasi | char-coap_con-dmedium_lhigh-s5 | CoAP CON | Delay sedang × loss tinggi [dmedium_lhigh] | 5 | 600 | 598 | 2 | 142.3 |
+| Karakterisasi | char-coap_non-dhigh_llow-s5 | CoAP NON | Delay tinggi × loss rendah [dhigh_llow] | 5 | 600 | 578 | 22 | 142.2 |
+| Karakterisasi | char-coap_non-dhigh_lmedium-s5 | CoAP NON | Delay tinggi × loss sedang [dhigh_lmedium] | 5 | 600 | 521 | 79 | 142.3 |
+| Karakterisasi | char-coap_non-dhigh_lhigh-s5 | CoAP NON | Delay tinggi × loss tinggi [dhigh_lhigh] | 5 | 600 | 434 | 166 | 142.5 |
+| Karakterisasi | char-coap_con-dhigh_lhigh-s5 | CoAP CON | Delay tinggi × loss tinggi [dhigh_lhigh] | 5 | 600 | 598 | 2 | 142.4 |
+| Komparatif | comp-coap_con-dynamic-s1 | CoAP CON | Kondisi berganti-ganti (dynamic) | 1 | 600 | 599 | 1 | 142.3 |
+| Komparatif | comp-coap_con-dmedium_lhigh-s3 | CoAP CON | Delay sedang × loss tinggi [dmedium_lhigh] | 3 | 600 | 598 | 2 | 142.3 |
+| Komparatif | comp-coap_con-dhigh_lhigh-s3 | CoAP CON | Delay tinggi × loss tinggi [dhigh_lhigh] | 3 | 600 | 599 | 1 | 142.4 |
+| Komparatif | comp-coap_con-dlow_lhigh-s4 | CoAP CON | Delay rendah × loss tinggi [dlow_lhigh] | 4 | 600 | 599 | 1 | 142.3 |
+| Komparatif | comp-coap_con-dhigh_lhigh-s4 | CoAP CON | Delay tinggi × loss tinggi [dhigh_lhigh] | 4 | 600 | 598 | 2 | 142.4 |
+| Komparatif | comp-coap_con-dlow_lmedium-s5 | CoAP CON | Delay rendah × loss sedang [dlow_lmedium] | 5 | 600 | 599 | 1 | 142.5 |
+| Komparatif | comp-coap_con-dmedium_lhigh-s5 | CoAP CON | Delay sedang × loss tinggi [dmedium_lhigh] | 5 | 600 | 599 | 1 | 142.7 |
+| Komparatif | comp-coap_con-dhigh_lhigh-s5 | CoAP CON | Delay tinggi × loss tinggi [dhigh_lhigh] | 5 | 600 | 599 | 1 | 142.3 |

@@ -1,0 +1,11 @@
+# R2.5 Pilihan MQTT untuk Critical >90% dan PDR CoAP CON statis pada kondisi sama. Unit analisis: run. n = 5 per sel. Statistik: rata-rata ± SD antar-seed; perbandingan deskriptif. Satuan: ms, %, pesan, atau byte/pesan sesuai metrik.
+
+| Variasi kondisi jaringan | Jumlah run | Jumlah seed | persen_critical_memilih_mqtt_n | persen_critical_memilih_mqtt_mean | persen_critical_memilih_mqtt_sd | persen_critical_memilih_mqtt_ci_low | persen_critical_memilih_mqtt_ci_high | Keandalan (PDR) n | Keandalan (PDR) rata-rata (%) | Keandalan (PDR) SD (%) | Keandalan (PDR) CI 95% bawah (%) | Keandalan (PDR) CI 95% atas (%) | Pesan tidak diterima n | Pesan tidak diterima rata-rata (pesan) | Pesan tidak diterima SD (pesan) | Pesan tidak diterima CI 95% bawah (pesan) | Pesan tidak diterima CI 95% atas (pesan) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Delay tinggi × loss tinggi [dhigh_lhigh] | 5 | 5 | 5 | 99.0 | 0.0 | 99.0 | 99.0 | 5 | 99.86666666666666 | 0.13944333775567813 | 99.69352489438607 | 100.03980843894725 | 5 | 0.8 | 0.8366600265340756 | -0.23885063368356962 | 1.8388506336835697 |
+| Delay tinggi × loss rendah [dhigh_llow] | 5 | 5 | 5 | 99.0 | 0.0 | 99.0 | 99.0 | 5 | 100.0 | 0.0 | 100.0 | 100.0 | 5 | 0.0 | 0.0 | 0.0 | 0.0 |
+| Delay tinggi × loss sedang [dhigh_lmedium] | 5 | 5 | 5 | 99.0 | 0.0 | 99.0 | 99.0 | 5 | 100.0 | 0.0 | 100.0 | 100.0 | 5 | 0.0 | 0.0 | 0.0 | 0.0 |
+| Delay sedang × loss tinggi [dmedium_lhigh] | 5 | 5 | 5 | 98.8 | 0.4472135954999579 | 98.24471097896044 | 99.35528902103955 | 5 | 99.9 | 0.14907119849998468 | 99.71490365965349 | 100.08509634034652 | 5 | 0.6 | 0.8944271909999159 | -0.5105780420791194 | 1.7105780420791192 |
+| Delay sedang × loss rendah [dmedium_llow] | 5 | 5 | 5 | 99.0 | 0.0 | 99.0 | 99.0 | 5 | 100.0 | 0.0 | 100.0 | 100.0 | 5 | 0.0 | 0.0 | 0.0 | 0.0 |
+| Delay sedang × loss sedang [dmedium_lmedium] | 5 | 5 | 5 | 98.9 | 0.22360679774997896 | 98.62235548948023 | 99.17764451051978 | 5 | 100.0 | 0.0 | 100.0 | 100.0 | 5 | 0.0 | 0.0 | 0.0 | 0.0 |
+| Kondisi berganti-ganti (dynamic) | 5 | 5 | 5 | 92.3 | 7.172865536171719 | 83.39371109977901 | 101.20628890022098 | 5 | 99.96666666666667 | 0.07453559924999512 | 99.87411849649341 | 100.05921483683993 | 5 | 0.2 | 0.44721359549995804 | -0.3552890210395598 | 0.7552890210395597 |
